@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { ActivityFeedPage } from '../features/activity/ActivityFeedPage.js';
 import { AuditLogsPage } from '../features/audit/AuditLogsPage.js';
@@ -18,6 +19,12 @@ import { WorkforceRegistryPage } from '../features/workforce/WorkforceRegistryPa
 import { useAuthStore } from '../shared/auth-store.js';
 import { LoadingCard } from '../shared/components/StatePanels.js';
 import { AppShell } from './AppShell.js';
+
+const LazyHeadquartersPage = lazy(() =>
+  import('../features/virtual-headquarters/components/HeadquartersPage.js').then((module) => ({
+    default: module.HeadquartersPage
+  }))
+);
 
 export function ProtectedRoute() {
   const status = useAuthStore((s) => s.status);
@@ -111,6 +118,14 @@ export const appRouter = createBrowserRouter([
           {
             path: 'preferences',
             element: <UserPreferencesPage />
+          },
+          {
+            path: 'hq',
+            element: (
+              <Suspense fallback={<LoadingCard label="Loading Virtual Headquarters..." />}>
+                <LazyHeadquartersPage />
+              </Suspense>
+            )
           }
         ]
       }

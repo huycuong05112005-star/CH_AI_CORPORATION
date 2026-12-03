@@ -1,6 +1,6 @@
 # 07. Hệ Thống Thiết Kế Giao Diện & Trải Nghiệm (UI/UX Design System)
 
-> **Trạng thái tài liệu:** Architecture Design  
+> **Trạng thái tài liệu:** Updated Post-Phase 1.4 (`Badge` WCAG 2.2 AA Contrast Hardening & Virtual HQ UI)
 > **Tham chiếu liên quan:** [06-DUAL-MODE-UX-ARCHITECTURE.md](./06-DUAL-MODE-UX-ARCHITECTURE.md), [18-NON-FUNCTIONAL-REQUIREMENTS.md](./18-NON-FUNCTIONAL-REQUIREMENTS.md)
 
 ---
@@ -13,13 +13,13 @@ Sản phẩm phải mang phong thái của một **tập đoàn công nghệ hi�
 - **Hệ màu (Color Tokens):**
   - Nền bề mặt (Surface): Neutral Slate / Zinc có phân cấp độ sâu rõ rệt (`bg-canvas`, `bg-surface`, `bg-elevated`), viền mảnh `1px` thay cho đổ bóng nặng.
   - Màu nhấn thương hiệu (Brand Accent): Configurable qua `Organization.brandingConfig` (mặc định Cobalt/Indigo doanh nghiệp sắc nét, độ tương phản đạt tối thiểu WCAG AA `4.5:1`).
-  - Màu ngữ nghĩa trạng thái chuẩn hóa xuyên suốt 3D và 2D:
-    - `IDLE`: Xám trung tính (`Slate`)
-    - `WORKING`: Xanh dương vận hành (`Blue`)
-    - `WAITING_FOR_APPROVAL`: Vàng hổ phách (`Amber`)
-    - `COMPLETED`: Xanh ngọc/Lục (`Emerald`)
-    - `ERROR`: Đỏ cảnh báo (`Rose/Red`)
-    - `OFFLINE` / `DISABLED`: Xám mờ (`Muted Zinc`)
+  - Màu ngữ nghĩa trạng thái chuẩn hóa xuyên suốt 3D và 2D (đạt độ tương phản WCAG 2.2 AA >= `4.5:1` cả Light/Dark mode, bao gồm `text-emerald-800`, `text-amber-800`, `text-rose-800` ở Light mode):
+    - **Phase 1.4 Virtual HQ (`DepartmentOperationalStatus` thật):**
+      - `ATTENTION_REQUIRED` (Quá hạn/Tắc nghẽn): Đỏ cảnh báo (`Rose/Red` + badge `"Attention"`)
+      - `ACTIVE_WORK` (Đang xử lý/Duyệt): Xanh dương vận hành (`Blue` + badge `"Active"`)
+      - `OPEN_WORK` (Còn task mở/Dự án active): Vàng hổ phách (`Amber` + badge `"Open"`)
+      - `QUIET` (Không có việc mở): Xám trung tính (`Slate` + badge `"Quiet"`)
+    - **Phase 2+ Mục tiêu mở rộng:** `IDLE | WORKING | WAITING_FOR_APPROVAL | COMPLETED | ERROR | OFFLINE` (kèm AI Runtime thực thi).
 - **Kiểu chữ (Typography):** Font không chân hiện đại dễ đọc ở mật độ dữ liệu cao (VD: `Inter` cho văn bản UI + `JetBrains Mono` cho ID, mã lỗi, log, token, chi phí, số liệu bảng với `tabular-nums`).
 - **Những điều tuyệt đối tránh:** Không lạm dụng neon rực rỡ, không gradient lòe loẹt, không hiệu ứng phát sáng (glow) tràn lan, không chữ tiêu đề khổng lồ vô nghĩa, không biểu đồ giả hoặc hoạt ảnh trang trí gây nhiễu.
 
@@ -59,8 +59,8 @@ Mọi phòng ban (8 phòng ban ban đầu và các phòng ban tạo mới về s
   - `Desktop (>= 1280px)`: Đầy đủ sidebar thu gọn được, bảng đa cột, 3D HQ + Inspector Drawer song song.
   - `Tablet (768px–1279px)`: Sidebar chuyển sang drawer trượt; Workspace ưu tiên 1–2 cột.
   - `Mobile (< 768px)`: Workspace đầy đủ tính năng với thanh điều hướng dưới / menu drawer; `VIRTUAL_HQ` tự động chuyển sang **Interactive 2D Architectural Stack** nhẹ, dễ chạm thay vì bắt GPU di động gánh mô hình 3D nặng.
-- **Trợ năng (WCAG 2.1 AA):**
-  - Điều hướng đầy đủ bằng bàn phím (`Tab`, `Enter`, `Esc`, phím mũi tên trong danh sách tầng/bảng, phím tắt `Cmd/Ctrl + K`).
+- **Trợ năng (WCAG 2.2 AA):**
+  - Điều hướng đầy đủ bằng bàn phím (`Tab`, `Enter`, `Esc` đóng Inspector & dialog, phím mũi tên `ArrowUp`/`ArrowDown` trong `FloorNavigation` và `ArrowLeft`/`ArrowRight` trong Workspace tabs).
   - Mọi biểu tượng trạng thái đều kèm nhãn chữ hoặc `aria-label` rõ ràng (không chỉ dựa vào màu sắc cho người mù màu).
-  - Hỗ trợ `prefers-reduced-motion` tắt chuyển động camera 3D và hiệu ứng chuyển trang phức tạp.
+  - Hỗ trợ `prefers-reduced-motion` tắt chuyển động camera 3D, tự động bật Interactive 2D Fallback ở Virtual HQ và tắt hiệu ứng chuyển trang phức tạp.
   - Chuẩn hóa 4 trạng thái cho mọi thành phần dữ liệu: **Loading (Skeleton đúng cấu trúc)**, **Empty (hướng dẫn hành động tiếp theo)**, **Error (thông báo rõ mã lỗi + nút thử lại)**, và **Success**.

@@ -24,9 +24,11 @@ import {
   UserCircle2,
   X
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { NotificationBell } from '../features/notifications/NotificationBell.js';
+import { ModeSwitcher } from '../features/virtual-headquarters/components/ModeSwitcher.js';
+import { useHeadquartersStore } from '../features/virtual-headquarters/state/headquarters.store.js';
 import { APP_CONFIG, apiFetch, hydrateAuthSession } from '../shared/api-client.js';
 import { useAuthStore } from '../shared/auth-store.js';
 import { useUiStore, type ThemePreference } from '../shared/ui-store.js';
@@ -50,7 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Security & Audit', to: '/audit', icon: ShieldCheck, available: true },
   { label: 'Preferences', to: '/preferences', icon: SlidersHorizontal, available: true },
   { label: 'System Status', to: '/system-status', icon: Activity, available: true },
-  { label: 'Virtual HQ (3D)', to: '/hq', icon: Building2, available: false, phaseLabel: 'Phase 1.4' }
+  { label: 'Virtual HQ (3D)', to: '/hq', icon: Building2, available: true }
 ];
 
 const THEME_CYCLE: Record<ThemePreference, ThemePreference> = {
@@ -77,6 +79,8 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const { status: authStatus, user, clearSession } = useAuthStore();
   const [globalSearch, setGlobalSearch] = useState('');
+  const startupRedirectDoneRef = useRef(false);
+  const setWorkspaceContext = useHeadquartersStore((s) => s.setWorkspaceContext);
   const {
     theme,
     setTheme,
@@ -98,11 +102,49 @@ export function AppShell() {
   });
 
   useEffect(() => {
+    if (authStatus !== 'authenticated') {
+      startupRedirectDoneRef.current = false;
+    }
+  }, [authStatus]);
+
+  useEffect(() => {
     if (prefsQuery.data) {
       setTheme(toUiTheme(prefsQuery.data.theme));
       setSidebarCollapsed(prefsQuery.data.sidebarCollapsed);
+
+      if (
+        !startupRedirectDoneRef.current &&
+        location.pathname === '/' &&
+        prefsQuery.data.defaultStartupMode === 'VIRTUAL_HQ'
+      ) {
+        startupRedirectDoneRef.current = true;
+        void navigate('/hq', { replace: true });
+        return;
+      }
+      startupRedirectDoneRef.current = true;
     }
-  }, [prefsQuery.data, setSidebarCollapsed, setTheme]);
+  }, [location.pathname, navigate, prefsQuery.data, setSidebarCollapsed, setTheme]);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    const { pathname, search } = location;
+    if (pathname.startsWith('/hq') || pathname.startsWith('/login')) {
+      return;
+    }
+    const fullPath = `${pathname}${search}`;
+    const deptMatch = pathname.match(/^\/departments\/([0-9a-f-]+)$/i);
+    const projectMatch = pathname.match(/^\/projects\/([0-9a-f-]+)$/i);
+    const taskMatch = pathname.match(/^\/tasks\/([0-9a-f-]+)$/i);
+    const agentMatch = pathname.match(/^\/workforce\/([0-9a-f-]+)$/i);
+
+    setWorkspaceContext({
+      path: fullPath,
+      ...(deptMatch?.[1] ? { departmentId: deptMatch[1] } : {}),
+      ...(projectMatch?.[1] ? { projectId: projectMatch[1] } : {}),
+      ...(taskMatch?.[1] ? { taskId: taskMatch[1] } : {}),
+      ...(agentMatch?.[1] ? { agentId: agentMatch[1] } : {})
+    });
+  }, [authStatus, location, setWorkspaceContext]);
 
   const nextTheme = THEME_CYCLE[theme];
 
@@ -339,12 +381,17 @@ export function AppShell() {
               <Menu className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">Enterprise Workspace</span>
-              <Badge variant="secondary">Phase 1.3</Badge>
+              <span className="text-sm font-semibold">
+                {location.pathname.startsWith('/hq')
+                  ? 'Virtual Headquarters'
+                  : 'Enterprise Workspace'}
+              </span>
+              <Badge variant="secondary">Phase 1.4</Badge>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            <ModeSwitcher />
             {authStatus === 'authenticated' && (
               <form
                 onSubmit={(e: FormEvent) => {
