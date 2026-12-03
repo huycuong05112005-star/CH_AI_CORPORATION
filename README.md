@@ -1,11 +1,11 @@
 # CH_AI_CORPORATION
 
-> **Tên làm việc:** CH AI CORPORATION (có thể cấu hình động)  
-> **Phân loại:** Nền tảng Tập đoàn Số vận hành bằng AI (AI-Powered Digital Corporation / AI Operating System for Business)  
-> **Ngăn xếp kiến trúc chuẩn:** `pnpm` + Turborepo Monorepo | Node.js 24 LTS + NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 + R3F v9 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Temporal TypeScript SDK + Vercel AI SDK 7 *(Phase 2)* | Python 3.14 Workers *(Phase 4)*  
-> **Trạng thái hiện tại:** `PHASE 1.1 – 1.3 ACCEPTED` (`phase-1.3-accepted`, merge `ac4eb78`) · `PHASE 1.4 VIRTUAL HEADQUARTERS IMPLEMENTED & VERIFIED ON FEATURE BRANCH` (`feature/phase-1.4-virtual-headquarters`)
+> **Tên làm việc:** CH AI CORPORATION (có thể cấu hình động)
+> **Phân loại:** Nền tảng Tập đoàn Số vận hành bằng AI (AI-Powered Digital Corporation / AI Operating System for Business)
+> **Ngăn xếp kiến trúc chuẩn:** `pnpm` + Turborepo Monorepo | Node.js 24 LTS + NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 + R3F v9 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Temporal TypeScript SDK + Vercel AI SDK 7 *(Phase 2)* | Python 3.14 Workers *(Phase 4)*
+> **Trạng thái hiện tại:** `PHASE 1.1 – 1.4 ACCEPTED` (`phase-1.4-accepted`, merge `7531ccc`) · `PHASE 1.5 REALTIME SSE & DUAL-MODE SYNCHRONIZATION VERIFIED ON FEATURE BRANCH` (`feature/phase-1.5-realtime-dual-mode`)
 
-- `MODE` / `STATUS`: `Phase 1.4 Interactive Virtual Headquarters (Three.js 0.187.0 + React Three Fiber 9.8.2 Lazy-Loaded + 2D Fallback) Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Owner Review`
+- `MODE` / `STATUS`: `Phase 1.5 Transactional Outbox -> Valkey 9 Pub/Sub -> Authenticated NestJS SSE + Catch-Up Replay + Dual-Mode Live Sync Verified on PostgreSQL 18, Valkey 9 & Playwright Chromium E2E — Awaiting Owner Review`
 
 ---
 
@@ -51,6 +51,7 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 
 ### 6. Các lệnh phát triển & kiểm thử chuẩn
 - `pnpm dev`: Chạy song song Web (`http://localhost:5173`) và NestJS API (`http://127.0.0.1:4000/api/v1`) ở chế độ hot reload.
+- `pnpm dev:worker`: Chạy **Outbox Relay Worker** (`pnpm --filter @ch/server worker:outbox`) để claim các sự kiện từ `outbox_events` (`FOR UPDATE SKIP LOCKED`) và phát tín hiệu đánh thức qua Valkey 9 Pub/Sub.
 - `pnpm build`: Build production cho toàn bộ workspace (`@ch/web`, `@ch/server`, `@ch/database`, `@ch/contracts`, `@ch/config`, `@ch/ui`, `@ch/observability`).
 - `pnpm lint`: Kiểm tra ESLint + ranh giới phụ thuộc (`eslint-plugin-boundaries`).
 - `pnpm typecheck`: Kiểm tra kiểu TypeScript `strict` toàn monorepo.
@@ -68,8 +69,8 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 ## Tổng Quan Kiến Trúc
 
 `CH AI CORPORATION` là một hệ thống doanh nghiệp số hợp nhất gồm **hai giao diện cho một ứng dụng duy nhất**:
-- **Mode A — Virtual Headquarters (`VIRTUAL_HQ`):** Tòa nhà trụ sở 3D tương tác (Three.js `0.187.0` / React Three Fiber `9.8.2` lazy-loaded + Interactive 2D Architectural Fallback) phản ánh 100% trạng thái vận hành thật từ PostgreSQL 18 của các tầng (`B1`, `F1–F8+`, `F9 Reserved`, `F10 Executive`), hiện cập nhật qua REST/TanStack Query polling 30 giây & Window Focus (SSE đẩy tức thì thuộc Phase 1.5).
-- **Mode B — Enterprise Workspace (`ENTERPRISE_WORKSPACE`):** Môi trường làm việc doanh nghiệp đầy đủ các phân khu quản trị đã triển khai ở Phase 1.2–1.3, vận hành độc lập 100% không tải `Three.js`, chia sẻ ngữ cảnh tức thì qua URL + Zustand `useHeadquartersStore`.
+- **Mode A — Virtual Headquarters (`VIRTUAL_HQ`):** Tòa nhà trụ sở 3D tương tác (Three.js `0.187.0` / React Three Fiber `9.8.2` lazy-loaded + Interactive 2D Architectural Fallback) phản ánh 100% trạng thái vận hành thật từ PostgreSQL 18 của các tầng (`B1`, `F1–F8+`, `F9 Reserved`, `F10 Executive`), tự động cập nhật tức thì qua luồng `PostgreSQL Outbox -> Outbox Relay Worker -> Valkey 9 Pub/Sub -> Authenticated SSE` kèm Catch-up Replay (`/api/v1/events/since`) và fallback polling chỉ khi mất kết nối SSE.
+- **Mode B — Enterprise Workspace (`ENTERPRISE_WORKSPACE`):** Môi trường làm việc doanh nghiệp đầy đủ các phân khu quản trị đã triển khai ở Phase 1.2–1.3, vận hành độc lập 100% không tải `Three.js`, chia sẻ ngữ cảnh qua URL + Zustand `useHeadquartersStore` và đồng bộ dữ liệu hai chiều thời gian thực qua `RealtimeSyncClient` + TanStack Query.
 
 ## Chỉ Mục Tài Liệu Blueprint & Rebaseline
 
@@ -119,6 +120,9 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 - [35-PHASE-1-4-IMPLEMENTATION-REPORT.md](./docs/35-PHASE-1-4-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.4 (Virtual Headquarters 3D & 2D Fallback).
 - [36-PHASE-1-4-TEST-REPORT.md](./docs/36-PHASE-1-4-TEST-REPORT.md) — Báo cáo kiểm thử toàn trình Phase 1.4 (Unit, PG18 Integration, Web Vitest, Chromium E2E, `axe-core` WCAG 2.2 AA & Lazy Telemetry).
 - [37-VIRTUAL-HEADQUARTERS-TECHNICAL-REPORT.md](./docs/37-VIRTUAL-HEADQUARTERS-TECHNICAL-REPORT.md) — Báo cáo kỹ thuật kiến trúc 3D/2D Virtual Headquarters, InstancedMesh, Disposability & Fallback.
+- [38-PHASE-1-5-IMPLEMENTATION-REPORT.md](./docs/38-PHASE-1-5-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.5 (Transactional Outbox, Outbox Relay Worker, Valkey 9 Pub/Sub, Authenticated SSE & Dual-Mode Synchronization).
+- [39-PHASE-1-5-TEST-REPORT.md](./docs/39-PHASE-1-5-TEST-REPORT.md) — Báo cáo kiểm thử toàn trình Phase 1.5 (Unit, Multi-Instance PG18/Valkey 9 Integration, Web Vitest & Dual-Mode Playwright Chromium E2E).
+- [40-REALTIME-EVENT-ARCHITECTURE-REPORT.md](./docs/40-REALTIME-EVENT-ARCHITECTURE-REPORT.md) — Báo cáo kỹ thuật kiến trúc sự kiện thời gian thực, Signed HMAC Cursor, Permission Visibility Filtering & Backpressure Recovery.
 
 ### Sơ Đồ Kiến Trúc (`docs/diagrams/`)
 - [system-context.mmd](./docs/diagrams/system-context.mmd) | [enterprise-architecture.mmd](./docs/diagrams/enterprise-architecture.mmd) | [corporate-organization.mmd](./docs/diagrams/corporate-organization.mmd)

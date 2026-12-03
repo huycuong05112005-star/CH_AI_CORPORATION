@@ -18,6 +18,7 @@ export interface AuthenticatedPrincipal {
   roles: UserRoleCode[];
   permissions: string[];
   departmentScopes: string[];
+  tokenExpiresAt?: number;
 }
 
 export const CurrentPrincipal = createParamDecorator(

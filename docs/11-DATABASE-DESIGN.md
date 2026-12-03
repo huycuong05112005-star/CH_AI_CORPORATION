@@ -1,6 +1,6 @@
 # 11. Thiết Kế Cơ Sở Dữ Liệu (Database Design)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (PostgreSQL 18.x + `pgvector 0.8.x` + Drizzle ORM + Drizzle Kit)  
+> **Trạng thái tài liệu:** Architecture Rebaseline (PostgreSQL 18.x + `pgvector 0.8.x` + Drizzle ORM + Drizzle Kit · Đã triển khai migration `0000`–`0003`)
 > **Tham chiếu liên quan:** [database-erd.mmd](./diagrams/database-erd.mmd), [08-ENTERPRISE-ARCHITECTURE.md](./08-ENTERPRISE-ARCHITECTURE.md), [15-SECURITY-ARCHITECTURE.md](./15-SECURITY-ARCHITECTURE.md)
 
 ---
@@ -33,7 +33,7 @@ Xem sơ đồ ERD tổng thể tại [database-erd.mmd](./diagrams/database-erd.
 | **Phase 1.1** | Foundation only (`pgvector` extension enabled, health/migration verification) | Không tạo sớm bảng nghiệp vụ ở Phase 1.1. |
 | **Phase 1.2** | `organizations`, `users`, `user_sessions`, `roles`, `permissions`, `role_permissions`, `user_role_assignments`, `user_preferences`, `departments`, `department_members`, `agent_profiles`, `agent_versions`, `audit_logs` | Các thực thể thật phục vụ Auth, Org, 8 Phòng ban, AI Workforce Registry tĩnh & Audit. |
 | **Phase 1.3** | `projects`, `project_members`, `tasks`, `task_comments`, `activity_events`, `notifications`, `file_assets`, `project_file_links`, `task_file_links` | Đã triển khai qua migration `0002_phase_1_3_enterprise_workspace.sql` (`DEFAULT uuidv7()`). (`task_dependencies` lùi sang Phase 2 cùng Workflow DAG; `av_scan_status = 'NOT_INTEGRATED'`). |
-| **Phase 1.4–1.5** | `outbox_events` (cùng hạ tầng SSE catch-up) | Mở rộng đồng bộ Realtime Outbox/SSE cho Dual-Mode Virtual HQ & Enterprise Workspace. |
+| **Phase 1.4–1.5** | `organization_event_counters`, `outbox_events` (migration `0003_phase_1_5_transactional_outbox.sql`) | Phase 1.4 bổ sung `HeadquartersModule` đọc PostgreSQL 18; Phase 1.5 bổ sung Transactional Outbox (`uuidv7()`, sequence khóa hàng, 5 indexes) & hạ tầng SSE catch-up. |
 | **Phase 2+** | `model_providers`, `model_configurations`, `tool_definitions`, `tool_connections`, `integration_credential_references`, `agent_tools`, `agent_knowledge_access`, `workflows`, `approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks`, `usage_records`, `cost_records` | Gắn kết Temporal (`temporal_workflow_id`), Vercel AI SDK 7, RAG `pgvector`, Approvals & Metering. |
 
 ---
@@ -58,7 +58,8 @@ Xem sơ đồ ERD tổng thể tại [database-erd.mmd](./diagrams/database-erd.
 - **`tasks` & `task_comments`**: `tasks` gồm `id (PK DEFAULT uuidv7())`, `organization_id (FK)`, `project_id (FK)`, `parent_task_id (FK self nullable)`, `department_id (FK)`, `created_by_user_id (FK)`, `assignee_user_id (FK nullable — human-only ở Phase 1.3)`, `code`, `title`, `description`, `priority (LOW|NORMAL|HIGH|URGENT)`, `status (BACKLOG|TODO|IN_PROGRESS|BLOCKED|IN_REVIEW|DONE|CANCELLED)`, `start_date`, `due_date`, `completed_at`, `version`, `created_at`, `updated_at`, `deleted_at`. `task_comments` lưu trao đổi nghiệp vụ theo tác vụ.
 - **`file_assets`, `project_file_links`, `task_file_links`**: `file_assets` gồm `id (PK DEFAULT uuidv7())`, `organization_id (FK)`, `uploaded_by_user_id (FK)`, `original_filename`, `mime_type`, `size_bytes`, `sha256_checksum`, `storage_provider (LOCAL_FS)`, `storage_key`, `av_scan_status (NOT_INTEGRATED|PENDING|CLEAN|INFECTED|SCAN_FAILED)`, `created_at`, `deleted_at`. Hai bảng link gắn tệp với dự án/tác vụ mà không buộc `project_id`/`task_id` vào nhân `file_assets`.
 - **`activity_events` & `notifications`**: Nhật ký hoạt động tổ chức/phòng ban (không sửa đè) và thông báo riêng tư theo `recipient_user_id` (`read_at`).
-- **`task_dependencies`, `approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks` (`embedding VECTOR(1536)` + HNSW index), `usage_records`, `cost_records`, `outbox_events`**: Thuộc Phase 1.5 (outbox) và Phase 2+ (Temporal / AI / RAG).
+- **`organization_event_counters` & `outbox_events` (Phase 1.5):** `organization_event_counters` giữ `organization_id (PK)` và `last_sequence (BIGINT)` để cấp `organization_sequence` đơn điệu khóa hàng trong transaction nghiệp vụ; `outbox_events` dùng `id (PK DEFAULT uuidv7())`, `visibility_scope (ORGANIZATION|DEPARTMENT|PROJECT|USER)`, `payload (JSONB compact)`, `idempotency_key`, `attempts`, `locked_by`, `lease_expires_at`, `published_at`, `dead_lettered_at`, kèm `uq_outbox_org_seq`, `uq_outbox_org_idempotency`, `idx_outbox_unpublished_poll`, `idx_outbox_replay_scope` và `idx_outbox_retention` (`OUTBOX_RETENTION_HOURS = 168`).
+- **`task_dependencies`, `approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks` (`embedding VECTOR(1536)` + HNSW index), `usage_records`, `cost_records`**: Thuộc Phase 2+ (Temporal / AI / RAG).
 
 ---
 

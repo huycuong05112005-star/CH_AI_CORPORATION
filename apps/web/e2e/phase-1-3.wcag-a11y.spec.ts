@@ -18,7 +18,7 @@ async function scanScreen(
   screen: string,
   findings: AxeFindingSummary[]
 ) {
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(400);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

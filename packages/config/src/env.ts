@@ -45,7 +45,18 @@ export const serverEnvSchema = z.object({
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .optional()
-    .transform((v) => v === 'true')
+    .transform((v) => v === 'true'),
+
+  // Phase 1.5 Outbox Relay, Valkey Pub/Sub & SSE Config
+  OUTBOX_RELAY_POLL_INTERVAL_MS: z.coerce.number().int().min(50).max(60_000).default(250),
+  OUTBOX_RELAY_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
+  OUTBOX_RELAY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(100).default(8),
+  OUTBOX_RELAY_LEASE_SECONDS: z.coerce.number().int().min(5).max(600).default(30),
+  OUTBOX_RETENTION_HOURS: z.coerce.number().int().min(1).max(8760).default(168),
+  OUTBOX_CLEANUP_INTERVAL_SECONDS: z.coerce.number().int().min(30).max(86_400).default(3_600),
+  VALKEY_CHANNEL_PREFIX: z.string().min(1).default('ch_ai'),
+  SSE_HEARTBEAT_INTERVAL_MS: z.coerce.number().int().min(5_000).max(120_000).default(20_000),
+  SSE_CURSOR_HMAC_SECRET: z.string().min(32).optional()
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

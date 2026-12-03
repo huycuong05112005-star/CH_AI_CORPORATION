@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "turbo run dev --parallel",
+    "dev:worker": "pnpm --filter @ch/server worker:outbox",
     "build": "turbo run build",
     "lint": "eslint . && turbo run lint",
     "format": "prettier --write .",

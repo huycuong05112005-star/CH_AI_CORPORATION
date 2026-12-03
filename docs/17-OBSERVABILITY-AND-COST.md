@@ -1,6 +1,6 @@
 # 17. Giám Sát Hệ Thống, Chi Phí & Hiệu Suất (Observability, Finance & Performance)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (Pino + OpenTelemetry + `@ai-sdk/otel` + Prometheus/Grafana + PostgreSQL Metering)  
+> **Trạng thái tài liệu:** Updated Post-Phase 1.5 (Pino + Outbox/SSE Real Metrics + OpenTelemetry & Metering Blueprint)
 > **Tham chiếu liên quan:** [11-DATABASE-DESIGN.md](./11-DATABASE-DESIGN.md), [20-DEPLOYMENT-STRATEGY.md](./20-DEPLOYMENT-STRATEGY.md)
 
 ---
@@ -24,4 +24,5 @@ Các chỉ số hiệu suất (`Task Completion Rate`, `Failure Rate`, `Average 
 
 - **Structured Logging:** **Pino** (`nestjs-pino` trong `packages/observability`) xuất log JSON chuẩn kèm `requestId`, `correlationId`, `organizationId`, `userId`, `temporalWorkflowId`; tự động redact toàn bộ `password`, `authorization`, `cookie`, `refreshToken`, `apiKey`.
 - **Distributed Tracing:** **OpenTelemetry** (`@opentelemetry/sdk-node` + **`@ai-sdk/otel`** của Vercel AI SDK 7 + Temporal OpenTelemetry interceptor) nối liền vết từ React -> NestJS API -> Temporal Worker Activity -> AI Provider -> PostgreSQL.
-- **Metrics & Dashboards:** Prometheus & Grafana (triển khai khi vào Phase 5–6 vận hành production) theo dõi API latency, PostgreSQL connection pool, Valkey hit/latency, Temporal task queue lag và chi phí AI.
+- **Operational Realtime Telemetry (Phase 1.5 — `GET /api/v1/events/metrics`):** Truy vấn trực tiếp từ PostgreSQL 18 (`outbox_events`, `organization_event_counters`), Valkey 9 worker heartbeat và `RealtimeHubService` cho phép `COMPANY_OWNER`/`ORGANIZATION_ADMIN` giám sát thực tế `pendingCount`, `publishedCount`, `failedCount`, `deadLetteredCount`, `oldestPendingAgeSeconds`, `averagePublicationLatencyMs`, `workerHealth`, `valkeySubscriberStatus`, `activeSseConnections`, `sseReconnectionsTotal`, `catchUpRequestsTotal`, `eventReplayCountTotal`, `unauthorizedStreamAttemptsTotal`, `resynchronizationsTotal`, `highWatermarkSequence` và `retentionHours`.
+- **Metrics & Dashboards (Phase 5–6):** Nối Prometheus & Grafana theo dõi API latency, PostgreSQL connection pool, Valkey hit/latency, Temporal task queue lag và chi phí AI.

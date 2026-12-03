@@ -6,12 +6,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { DRIZZLE_DB } from '../../infrastructure/database/database.module.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedPrincipal } from '../identity-access/index.js';
+import { OutboxWriter } from '../outbox/application/outbox-writer.service.js';
 
 @Injectable()
 export class OrganizationService {
   constructor(
     @Inject(DRIZZLE_DB) private readonly db: AppDatabase,
-    private readonly auditService: AuditService
+    private readonly auditService: AuditService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   async getByOrganizationId(organizationId: string): Promise<OrganizationDto> {
@@ -67,6 +69,18 @@ export class OrganizationService {
         },
         tx
       );
+
+      if (row) {
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'ORGANIZATION_UPDATED',
+          aggregateType: 'ORGANIZATION',
+          aggregateId: principal.organizationId,
+          aggregateVersion: 1,
+          actorUserId: principal.userId,
+          visibilityScope: 'ORGANIZATION'
+        });
+      }
 
       return [row];
     });

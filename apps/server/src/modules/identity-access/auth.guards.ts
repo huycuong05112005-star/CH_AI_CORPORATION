@@ -85,7 +85,8 @@ export class AuthGuard implements CanActivate {
       email: sessionRow.email,
       roles: access.roles,
       permissions: access.permissions,
-      departmentScopes: access.departmentScopes
+      departmentScopes: access.departmentScopes,
+      ...(payload.exp ? { tokenExpiresAt: payload.exp } : {})
     };
 
     return true;

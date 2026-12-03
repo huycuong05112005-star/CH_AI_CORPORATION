@@ -1,13 +1,13 @@
 # 20. Chiến Lược Triển Khai & Hạ Tầng (Deployment Strategy)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (Docker Compose Dev + Containerized Web/API/Temporal Worker Prod — Không Kubernetes)  
+> **Trạng thái tài liệu:** Updated Post-Phase 1.5 (Docker Compose Dev + Web/API/Outbox Relay Worker + Temporal Worker Phase 2+ — Không Kubernetes)
 > **Tham chiếu liên quan:** [08-ENTERPRISE-ARCHITECTURE.md](./08-ENTERPRISE-ARCHITECTURE.md), [27-TECHNOLOGY-COMPATIBILITY-MATRIX.md](./27-TECHNOLOGY-COMPATIBILITY-MATRIX.md)
 
 ---
 
 ## 1. Hạ Tầng Phát Triển Cục Bộ (Local Development — Docker Compose)
 
-Môi trường dev chỉ containerize hạ tầng trạng thái, còn Web và API/Worker chạy trực tiếp bằng `pnpm dev` để hot-reload nhanh trên **Node.js 24 LTS**:
+Môi trường dev chỉ containerize hạ tầng trạng thái, còn Web, API và Outbox Relay Worker chạy trực tiếp bằng `pnpm dev` / `pnpm dev:worker` để hot-reload nhanh trên **Node.js 24 LTS**:
 - **Phase 1 (Docker Compose tối thiểu):**
   1. `postgres`: Image ghim phiên bản **`pgvector/pgvector:pg18`** (volume mount chuẩn PG18 `/var/lib/postgresql`, cổng mở chỉ `127.0.0.1:5432`, healthcheck `pg_isready`).
   2. `valkey`: Image ghim phiên bản **`valkey/valkey:9-alpine`** (cổng mở chỉ `127.0.0.1:6379`, healthcheck `valkey-cli ping`).
@@ -17,7 +17,7 @@ Môi trường dev chỉ containerize hạ tầng trạng thái, còn Web và AP
 - **Phase 4 (Bổ sung khi cần ML/CV/OCR/Media):**
   5. `python-worker`: Container **Python 3.14.x** (`workers/python`).
 
-> **Lệnh chuẩn Monorepo:** `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:check`.
+> **Lệnh chuẩn Monorepo:** `pnpm install`, `pnpm dev`, `pnpm dev:worker` (Outbox Relay Worker), `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:check`.
 
 ---
 
@@ -25,11 +25,12 @@ Môi trường dev chỉ containerize hạ tầng trạng thái, còn Web và AP
 
 Không dùng Kubernetes hay Microservices. Hệ thống chạy bằng container độc lập sau Reverse Proxy + HTTPS:
 1. **Containerized Web:** Static React 19.3 + Vite 8 bundle phục vụ qua Nginx/Caddy (hoặc CDN).
-2. **Containerized API (`apps/server` API):** NestJS 12 + NodeAdapter trên Node 24 LTS.
-3. **Independently Deployed Temporal Worker (`apps/server` Worker — Phase 2+):** Scale ngang độc lập với API theo tải Workflow/Activity.
-4. **Persistent PostgreSQL 18 + `pgvector 0.8`:** Managed Postgres hoặc VM chuyên dụng với backup PITR/WAL; tách riêng DB nghiệp vụ và DB Temporal.
-5. **Valkey 9:** Cache & Ephemeral Pub/Sub.
-6. **S3-Compatible Object Storage:** AWS S3 / Cloudflare R2 qua `ObjectStoragePort`.
+2. **Containerized API (`apps/server` API):** NestJS 12 + NodeAdapter trên Node 24 LTS (hỗ trợ SSE scale nhiều instance qua Valkey Pub/Sub wakeup).
+3. **Outbox Relay Worker (`pnpm --filter @ch/server worker:outbox:start` — Phase 1.5+):** Tiến trình Node 24 LTS claim `outbox_events` qua `FOR UPDATE SKIP LOCKED` và phát tín hiệu Valkey Pub/Sub; chạy độc lập với API server.
+4. **Independently Deployed Temporal Worker (`apps/server` Worker — Phase 2+):** Scale ngang độc lập với API theo tải Workflow/Activity.
+5. **Persistent PostgreSQL 18 + `pgvector 0.8`:** Managed Postgres hoặc VM chuyên dụng với backup PITR/WAL; tách riêng DB nghiệp vụ và DB Temporal.
+6. **Valkey 9:** Cache, rate limiting & Ephemeral Pub/Sub.
+7. **S3-Compatible Object Storage:** AWS S3 / Cloudflare R2 qua `ObjectStoragePort`.
 
 ---
 

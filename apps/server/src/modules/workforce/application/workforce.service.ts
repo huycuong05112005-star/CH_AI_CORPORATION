@@ -20,6 +20,7 @@ import {
   AuthorizationService,
   type AuthenticatedPrincipal
 } from '../../identity-access/index.js';
+import { OutboxWriter } from '../../outbox/application/outbox-writer.service.js';
 import { WorkforceRepository } from '../infrastructure/workforce.repository.js';
 
 @Injectable()
@@ -29,7 +30,8 @@ export class WorkforceService {
     private readonly repository: WorkforceRepository,
     private readonly departmentsService: DepartmentsService,
     private readonly authorizationService: AuthorizationService,
-    private readonly auditService: AuditService
+    private readonly auditService: AuditService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   async list(
@@ -123,6 +125,17 @@ export class WorkforceService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'AGENT_CONFIGURATION_UPDATED',
+        aggregateType: 'AGENT',
+        aggregateId: created.id,
+        aggregateVersion: 1,
+        actorUserId: principal.userId,
+        departmentId: dto.departmentId ?? null,
+        visibilityScope: dto.departmentId ? 'DEPARTMENT' : 'ORGANIZATION'
+      });
+
       return created.id;
     });
 
@@ -205,6 +218,18 @@ export class WorkforceService {
         },
         tx
       );
+
+      const effectiveDepartmentId = updated.departmentId ?? existing.departmentId ?? null;
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'AGENT_CONFIGURATION_UPDATED',
+        aggregateType: 'AGENT',
+        aggregateId: id,
+        aggregateVersion: nextVersion,
+        actorUserId: principal.userId,
+        departmentId: effectiveDepartmentId,
+        visibilityScope: effectiveDepartmentId ? 'DEPARTMENT' : 'ORGANIZATION'
+      });
     });
 
     const refreshed = await this.repository.findById(principal.organizationId, id);
@@ -227,6 +252,10 @@ export class WorkforceService {
 
     if (existing.departmentId) {
       this.authorizationService.assertDepartmentAccess(principal, existing.departmentId);
+    }
+
+    if (existing.configStatus === targetStatus) {
+      return existing;
     }
 
     const nextVersion = existing.currentVersion + 1;
@@ -255,6 +284,17 @@ export class WorkforceService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'AGENT_CONFIGURATION_UPDATED',
+        aggregateType: 'AGENT',
+        aggregateId: id,
+        aggregateVersion: nextVersion,
+        actorUserId: principal.userId,
+        departmentId: existing.departmentId,
+        visibilityScope: existing.departmentId ? 'DEPARTMENT' : 'ORGANIZATION'
+      });
     });
 
     const refreshed = await this.repository.findById(principal.organizationId, id);

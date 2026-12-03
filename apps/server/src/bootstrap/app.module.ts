@@ -15,8 +15,10 @@ import { HealthModule } from '../modules/health/health.module.js';
 import { IdentityAccessModule } from '../modules/identity-access/identity-access.module.js';
 import { NotificationsModule } from '../modules/notifications/notifications.module.js';
 import { OrganizationModule } from '../modules/organization/organization.module.js';
+import { OutboxModule } from '../modules/outbox/outbox.module.js';
 import { PreferencesModule } from '../modules/preferences/preferences.module.js';
 import { ProjectsModule } from '../modules/projects/projects.module.js';
+import { RealtimeModule } from '../modules/realtime/realtime.module.js';
 import { TasksModule } from '../modules/tasks/tasks.module.js';
 import { WorkforceModule } from '../modules/workforce/workforce.module.js';
 import { CorrelationIdMiddleware } from '../shared/http/correlation-id.middleware.js';
@@ -43,6 +45,7 @@ export class EnvModule {}
     DatabaseModule,
     ValkeyModule,
     StorageModule,
+    OutboxModule,
     AuditModule,
     ActivityModule,
     NotificationsModule,
@@ -56,6 +59,7 @@ export class EnvModule {}
     TasksModule,
     DashboardModule,
     HeadquartersModule,
+    RealtimeModule,
     HealthModule
   ],
   providers: [
