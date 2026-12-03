@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: ch_ai_postgres_18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ch_ai_pgdata:/var/lib/postgresql
+    networks:
+      - ch_ai_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    container_name: ch_ai_valkey_9
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    volumes:
+      - ch_ai_valkey_data:/data
+    networks:
+      - ch_ai_internal
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ch_ai_pgdata:
+  ch_ai_valkey_data:
+
+networks:
+  ch_ai_internal:
+    driver: bridge

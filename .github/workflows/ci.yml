@@ -1,0 +1,72 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: ch_ai_app
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: ch_ai_corp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ch_ai_app -d ch_ai_corp"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      valkey:
+        image: valkey/valkey:9-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="valkey-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack pnpm
+        run: corepack enable
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint & boundary checks
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run database migrations
+        env:
+          DATABASE_URL: postgresql://ch_ai_app:ci_test_password@127.0.0.1:5432/ch_ai_corp
+        run: pnpm db:migrate
+
+      - name: Run automated tests
+        env:
+          DATABASE_URL: postgresql://ch_ai_app:ci_test_password@127.0.0.1:5432/ch_ai_corp
+          VALKEY_URL: valkey://127.0.0.1:6379
+        run: pnpm test
+
+      - name: Build production bundles (web & server)
+        run: pnpm build
