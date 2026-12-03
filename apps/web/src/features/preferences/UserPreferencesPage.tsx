@@ -147,7 +147,7 @@ export function UserPreferencesPage() {
                   className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
                   <option value="ENTERPRISE_WORKSPACE">ENTERPRISE_WORKSPACE</option>
-                  <option value="VIRTUAL_HQ">VIRTUAL_HQ (Ready in Phase 1.4)</option>
+                  <option value="VIRTUAL_HQ">VIRTUAL_HQ (Virtual Headquarters)</option>
                 </select>
               </div>
             </div>
@@ -167,7 +167,7 @@ export function UserPreferencesPage() {
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
                 <option value="ENTERPRISE_WORKSPACE">ENTERPRISE_WORKSPACE</option>
-                <option value="VIRTUAL_HQ">VIRTUAL_HQ (Ready in Phase 1.4)</option>
+                <option value="VIRTUAL_HQ">VIRTUAL_HQ (Virtual Headquarters)</option>
               </select>
             </div>
 

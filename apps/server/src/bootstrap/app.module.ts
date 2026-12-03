@@ -10,6 +10,7 @@ import { ActivityModule } from '../modules/activity/activity.module.js';
 import { DashboardModule } from '../modules/dashboard/dashboard.module.js';
 import { DepartmentsModule } from '../modules/departments/departments.module.js';
 import { FilesModule } from '../modules/files/files.module.js';
+import { HeadquartersModule } from '../modules/headquarters/headquarters.module.js';
 import { HealthModule } from '../modules/health/health.module.js';
 import { IdentityAccessModule } from '../modules/identity-access/identity-access.module.js';
 import { NotificationsModule } from '../modules/notifications/notifications.module.js';
@@ -54,6 +55,7 @@ export class EnvModule {}
     ProjectsModule,
     TasksModule,
     DashboardModule,
+    HeadquartersModule,
     HealthModule
   ],
   providers: [

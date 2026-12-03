@@ -3,9 +3,9 @@
 > **Tên làm việc:** CH AI CORPORATION (có thể cấu hình động)  
 > **Phân loại:** Nền tảng Tập đoàn Số vận hành bằng AI (AI-Powered Digital Corporation / AI Operating System for Business)  
 > **Ngăn xếp kiến trúc chuẩn:** `pnpm` + Turborepo Monorepo | Node.js 24 LTS + NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 + R3F v9 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Temporal TypeScript SDK + Vercel AI SDK 7 *(Phase 2)* | Python 3.14 Workers *(Phase 4)*  
-> **Trạng thái hiện tại:** `PHASE 1.1 & 1.2 ACCEPTED` (`phase-1.2-accepted`) · `PHASE 1.3 IMPLEMENTED & VERIFIED ON FEATURE BRANCH` (`feature/phase-1.3-enterprise-workspace`)
+> **Trạng thái hiện tại:** `PHASE 1.1 – 1.3 ACCEPTED` (`phase-1.3-accepted`, merge `ac4eb78`) · `PHASE 1.4 VIRTUAL HEADQUARTERS IMPLEMENTED & VERIFIED ON FEATURE BRANCH` (`feature/phase-1.4-virtual-headquarters`)
 
-- `MODE` / `STATUS`: `Phase 1.3 Enterprise Workspace Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Owner Review & Merge`
+- `MODE` / `STATUS`: `Phase 1.4 Interactive Virtual Headquarters (Three.js 0.187.0 + React Three Fiber 9.8.2 Lazy-Loaded + 2D Fallback) Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Owner Review`
 
 ---
 
@@ -68,8 +68,8 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 ## Tổng Quan Kiến Trúc
 
 `CH AI CORPORATION` là một hệ thống doanh nghiệp số hợp nhất gồm **hai giao diện cho một ứng dụng duy nhất**:
-- **Mode A — Virtual Headquarters (`VIRTUAL_HQ`):** Tòa nhà trụ sở 3D tương tác (Three.js / React Three Fiber v9 lazy-loaded + 2D Fallback) phản ánh 100% trạng thái vận hành thật của các tầng (`B1`, `F1–F8`, `F9 Reserved`, `F10 Executive`).
-- **Mode B — Enterprise Workspace (`ENTERPRISE_WORKSPACE`):** Môi trường làm việc doanh nghiệp đầy đủ 16 phân khu quản trị, vận hành độc lập hoàn toàn với 3D và chia sẻ ngữ cảnh tức thì qua URL + Zustand + SSE.
+- **Mode A — Virtual Headquarters (`VIRTUAL_HQ`):** Tòa nhà trụ sở 3D tương tác (Three.js `0.187.0` / React Three Fiber `9.8.2` lazy-loaded + Interactive 2D Architectural Fallback) phản ánh 100% trạng thái vận hành thật từ PostgreSQL 18 của các tầng (`B1`, `F1–F8+`, `F9 Reserved`, `F10 Executive`), hiện cập nhật qua REST/TanStack Query polling 30 giây & Window Focus (SSE đẩy tức thì thuộc Phase 1.5).
+- **Mode B — Enterprise Workspace (`ENTERPRISE_WORKSPACE`):** Môi trường làm việc doanh nghiệp đầy đủ các phân khu quản trị đã triển khai ở Phase 1.2–1.3, vận hành độc lập 100% không tải `Three.js`, chia sẻ ngữ cảnh tức thì qua URL + Zustand `useHeadquartersStore`.
 
 ## Chỉ Mục Tài Liệu Blueprint & Rebaseline
 
@@ -115,6 +115,10 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 - [31-PHASE-1-INTEGRATION-TEST-REPORT.md](./docs/31-PHASE-1-INTEGRATION-TEST-REPORT.md) — Báo cáo kiểm thử tích hợp PostgreSQL 18 + Valkey 9 + Playwright E2E (`Gate 3`).
 - [32-PHASE-1-3-IMPLEMENTATION-REPORT.md](./docs/32-PHASE-1-3-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.3 (Enterprise Workspace & Business Operations).
 - [33-PHASE-1-3-TEST-REPORT.md](./docs/33-PHASE-1-3-TEST-REPORT.md) — Báo cáo kiểm thử toàn trình Phase 1.3 (Unit, PG18 Integration, Web Vitest & Chromium E2E).
+- [34-PHASE-1-3-FINAL-ACCEPTANCE-AUDIT.md](./docs/34-PHASE-1-3-FINAL-ACCEPTANCE-AUDIT.md) — Báo cáo kiểm toán chấp thuận cuối Phase 1.3.
+- [35-PHASE-1-4-IMPLEMENTATION-REPORT.md](./docs/35-PHASE-1-4-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.4 (Virtual Headquarters 3D & 2D Fallback).
+- [36-PHASE-1-4-TEST-REPORT.md](./docs/36-PHASE-1-4-TEST-REPORT.md) — Báo cáo kiểm thử toàn trình Phase 1.4 (Unit, PG18 Integration, Web Vitest, Chromium E2E, `axe-core` WCAG 2.2 AA & Lazy Telemetry).
+- [37-VIRTUAL-HEADQUARTERS-TECHNICAL-REPORT.md](./docs/37-VIRTUAL-HEADQUARTERS-TECHNICAL-REPORT.md) — Báo cáo kỹ thuật kiến trúc 3D/2D Virtual Headquarters, InstancedMesh, Disposability & Fallback.
 
 ### Sơ Đồ Kiến Trúc (`docs/diagrams/`)
 - [system-context.mmd](./docs/diagrams/system-context.mmd) | [enterprise-architecture.mmd](./docs/diagrams/enterprise-architecture.mmd) | [corporate-organization.mmd](./docs/diagrams/corporate-organization.mmd)

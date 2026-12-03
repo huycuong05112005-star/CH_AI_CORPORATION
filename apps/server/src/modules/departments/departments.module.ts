@@ -9,6 +9,6 @@ import { DepartmentsController } from './presentation/departments.controller.js'
   imports: [ActivityModule],
   controllers: [DepartmentsController],
   providers: [DepartmentRepository, DepartmentsService, DepartmentsWorkspaceService],
-  exports: [DepartmentRepository, DepartmentsService]
+  exports: [DepartmentRepository, DepartmentsService, DepartmentsWorkspaceService]
 })
 export class DepartmentsModule {}

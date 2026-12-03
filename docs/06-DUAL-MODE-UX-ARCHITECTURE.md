@@ -1,6 +1,6 @@
 # 06. Kiến Trúc Trải Nghiệm Hai Chế Độ (Dual-Mode UX Architecture)
 
-> **Trạng thái tài liệu:** Architecture Design  
+> **Trạng thái tài liệu:** Updated Post-Phase 1.4 Implementation (Three.js `0.187.0` + `@react-three/fiber` `9.8.2` + 2D Fallback)
 > **Tham chiếu liên quan:** [dual-mode-navigation.mmd](./diagrams/dual-mode-navigation.mmd), [07-UI-UX-DESIGN-SYSTEM.md](./07-UI-UX-DESIGN-SYSTEM.md), [13-EVENT-ARCHITECTURE.md](./13-EVENT-ARCHITECTURE.md)
 
 ---
@@ -36,23 +36,15 @@ Tòa nhà tập đoàn được dựng tối ưu hóa bằng Three.js / React Th
 Mọi chuyển động camera đều tôn trọng `prefers-reduced-motion` (nếu bật, chuyển cảnh tức thì bằng cross-fade thay vì bay camera).
 
 ### 2.3 Dữ Liệu Thật & Máy Trạng Thái Hiển Thị
-Mỗi phòng ban trên tòa nhà 3D đọc trực tiếp từ `DepartmentOperationalSummary` (cập nhật qua REST + WebSocket):
-- Tên phòng ban, tên `Department Manager`, số `AIAgent` đang hoạt động.
-- Số `Task` đang chạy (`RUNNING`), đang chờ duyệt (`WAITING_FOR_APPROVAL`), đã hoàn thành gần đây (`COMPLETED`), bị lỗi/tắc nghẽn (`FAILED`).
-- Thời điểm và mô tả hoạt động mới nhất.
-
-**Quy tắc ánh xạ `DepartmentStatus` (tính tất định tại Backend, không random):**
-1. Nếu phòng ban bị vô hiệu hóa (`isActive = false`): `OFFLINE`.
-2. Nếu có ít nhất 1 task thuộc phòng ban ở trạng thái `FAILED` chưa xử lý hoặc agent lỗi nghiêm trọng: `ERROR`.
-3. Nếu có ít nhất 1 `Approval` đang `PENDING` thuộc phòng ban: `WAITING_FOR_APPROVAL`.
-4. Nếu có ít nhất 1 `TaskExecution` ở trạng thái `RUNNING`: `WORKING`.
-5. Nếu vừa có task chuyển `COMPLETED` trong cửa sổ gần nhất (VD: 15 phút) và không có task đang chạy/lỗi: `COMPLETED`.
-6. Mặc định khi không có hoạt động đang chạy: `IDLE`.
+- **Phase 1.4 (Hiện tại — trước khi có AI Execution Runtime ở Phase 2+ & SSE Outbox ở Phase 1.5):** Virtual Headquarters đọc dữ liệu thật qua REST API (`GET /api/v1/headquarters/overview`, `/floors/:floorNumber`, `/departments/:departmentId/summary`) với TanStack Query (`refetchInterval: 30_000`, `refetchOnWindowFocus: true`, nút `Refresh` thủ công):
+  - Hiển thị tên phòng ban, trưởng phòng (`managerName`), số thành viên con người (`humanMemberCount`), số blueprint AI (`CONFIGURED` / `DRAFT` / `DISABLED` — tuyệt đối không giả lập trạng thái AI đang chạy), số dự án, task mở/đang làm/quá hạn/tắc nghẽn/hoàn tất và hoạt động gần nhất.
+  - **Quy tắc ánh xạ `DepartmentOperationalStatus` Phase 1.4 (tất định từ SQL aggregates):** `ATTENTION_REQUIRED` (có task quá hạn `overdueTasks > 0` hoặc `blockedTasks > 0`) > `ACTIVE_WORK` (`inProgressTasks > 0` hoặc `inReviewTasks > 0`) > `OPEN_WORK` (`openTasks > 0` hoặc `activeProjectCount > 0`) > `QUIET`.
+- **Phase 2+ (Mục tiêu mở rộng sau Temporal & AI SDK 7):** Mở rộng sang `OFFLINE | ERROR | WAITING_FOR_APPROVAL | WORKING | COMPLETED | IDLE` theo `TaskExecution` và `Approval` Signals thật.
 
 ### 2.4 Tối Ưu Hiệu Năng & Dự Phòng Không-3D (Non-3D Fallback)
-- **Code Splitting & Lazy Loading:** Toàn bộ `@react-three/fiber`, `three`, `@react-three/drei` và geometry 3D được tách thành chunk riêng; chỉ tải khi người dùng mở `VIRTUAL_HQ`.
-- **Tối ưu dựng hình:** Dùng `InstancedMesh` cho bàn ghế/đèn/cấu trúc lặp lại, giới hạn polygon, dùng vật liệu PBR nhẹ và baking shadow/AO thay cho realtime shadow nặng.
-- **WebGL Guard & Fallback:** Tự động kiểm tra khả năng WebGL2/WebGL1 trước khi mount `<Canvas>`; nếu thất bại, gặp `webglcontextlost`, hoặc người dùng chọn chế độ nhẹ (`liteMode`), hiển thị ngay **Interactive 2D Isometric/Architectural Floor Stack** (HTML/SVG) giữ nguyên đầy đủ khả năng chọn tầng, chọn phòng ban, xem dữ liệu thật và nhảy sang Workspace.
+- **Code Splitting & Lazy Loading:** Toàn bộ `three@0.187.0`, `@react-three/fiber@9.8.2` và `scene/` tách qua `React.lazy` thành chunk riêng (`VirtualHQCanvas`); entry chunk `index` của Enterprise Workspace chứa `0` byte mã 3D. Tự build UI nội bằng `CanvasTexture` + `OrbitControls` từ `three` (không dùng CDN font hay model nặng ngoài).
+- **Tối ưu dựng hình:** Sử dụng `InstancedMesh` cho hệ cột, thanh đứng mặt dựng, bàn, ghế, màn hình và cây cảnh; chạy `frameloop="demand"` (`invalidate()` khi thay đổi góc nhìn/chọn tầng) với `dpr={[1, 2]}` và giải phóng geometry/material/texture khi unmount.
+- **WebGL Guard & Fallback (`BuildingFallback2D`):** Tự động kiểm tra `webgl2` trước khi mount `<Canvas>`; tự động chuyển sang Interactive 2D Architectural Stack nếu thiếu WebGL 2, gặp `webglcontextlost`, lỗi React ErrorBoundary, `prefers-reduced-motion`, hoặc màn hình di động (`< 768px`), giữ nguyên toàn bộ Inspector và chuyển sang Workspace.
 
 ---
 

@@ -18,6 +18,7 @@ async function scanScreen(
   screen: string,
   findings: AxeFindingSummary[]
 ) {
+  await page.waitForTimeout(200);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -53,8 +54,12 @@ test('Phase 1.3 Accessibility Audit across all Enterprise Workspace screens (WCA
   await page.locator('form button[type="submit"]').click();
   await expect(page).toHaveURL(/\/$/);
 
-  // Force Light mode explicitly first so both Light & Dark themes are verified independently
-  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  // Force Light mode explicitly via UI theme button & wait for CSS transitions to settle
+  const themeBtn = page.getByRole('button', { name: /^Switch theme:/i });
+  while (await page.evaluate(() => document.documentElement.classList.contains('dark'))) {
+    await themeBtn.click();
+    await page.waitForTimeout(250);
+  }
 
   // 2. Executive Dashboard (Light Mode)
   await expect(page.getByRole('heading', { name: 'Executive Dashboard' })).toBeVisible();
@@ -152,8 +157,10 @@ test('Phase 1.3 Accessibility Audit across all Enterprise Workspace screens (WCA
   await nav.getByRole('link', { name: 'Executive Dashboard', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Executive Dashboard' })).toBeVisible();
   await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await page.waitForTimeout(250);
   await scanScreen(page, 'Executive Dashboard (Dark Mode)', findings);
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  await page.waitForTimeout(250);
 
   // 11. Responsive Mobile Navigation + Drawer open
   await page.setViewportSize({ width: 390, height: 844 });

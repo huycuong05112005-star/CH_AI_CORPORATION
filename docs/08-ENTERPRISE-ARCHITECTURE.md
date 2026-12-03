@@ -1,6 +1,6 @@
 # 08. Kiến Trúc Doanh Nghiệp & Công Nghệ Tổng Thể (Enterprise Architecture)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (Node.js 24 LTS + NestJS 12 + React 19.3 + Temporal + Vercel AI SDK 7 + PostgreSQL 18)  
+> **Trạng thái tài liệu:** Architecture Rebaseline (Node.js 24 LTS + NestJS 12 + React 19.3 + Temporal + Vercel AI SDK 7 + PostgreSQL 18 · Đã triển khai đến Phase 1.4)
 > **Tham chiếu liên quan:** [enterprise-architecture.mmd](./diagrams/enterprise-architecture.mmd), [26-ENGINEERING-STRUCTURE.md](./26-ENGINEERING-STRUCTURE.md), [27-TECHNOLOGY-COMPATIBILITY-MATRIX.md](./27-TECHNOLOGY-COMPATIBILITY-MATRIX.md), [ARCHITECTURE-DECISION-RECORDS.md](../ARCHITECTURE-DECISION-RECORDS.md)
 
 ---
@@ -35,7 +35,7 @@ Xem sơ đồ kiến trúc tại [enterprise-architecture.mmd](./diagrams/enterp
 | Styling & UI | **Tailwind CSS 4 (`@tailwindcss/vite`) + shadcn/ui + Motion** | Hệ thống thiết kế Light/Dark, WCAG AA, chuyển cảnh tiết chế. |
 | Routing & Forms | **React Router 7 + React Hook Form + Zod** | Đồng bộ ngữ cảnh qua URL, xác thực form dùng chung schema từ `@ch/contracts`. |
 | State Management | **TanStack Query (Server State) + Zustand (UI State)** | Không nhân bản dữ liệu backend vào nhiều store; tách biệt rõ ràng từng lớp trạng thái. |
-| 3D Rendering (Phase 1.4) | **Three.js + React Three Fiber (`v9.x`)** | **Lazy-loaded** hoàn toàn; kèm Interactive 2D Architectural Fallback khi WebGL không khả dụng. |
+| 3D Rendering (Phase 1.4) | **Three.js `0.187.0` + React Three Fiber `9.8.2`** | **Lazy-loaded** hoàn toàn (tách chunk `VirtualHQCanvas`, `0` byte trong Workspace entry chunk); kèm Interactive 2D Architectural Fallback (`BuildingFallback2D`) khi WebGL 2 không khả dụng. |
 
 ### 2.3 Backend & Durable Execution (`apps/server`)
 | Thành phần | Lựa chọn | Vai trò & Lưu ý |
@@ -62,6 +62,7 @@ apps/server/src/modules/
 ├── preferences       // UserPreference tách biệt khỏi dữ liệu nghiệp vụ (Phase 1.2)
 ├── organization      // Organization config, branding, timezone, locale
 ├── departments       // 8+ Phòng ban, floor mapping, manager, deactivation rules
+├── headquarters      // Tổng hợp không gian Virtual HQ F10/F9/F8-F1/B1 từ PG18 (Phase 1.4)
 ├── workforce         // AI Employee Registry (AgentProfile, AgentVersion, capability refs)
 ├── projects          // Project, ProjectMember, Project visibility/budget
 ├── tasks             // Task, Parent-Child hierarchy, Dependencies, Deliverables
