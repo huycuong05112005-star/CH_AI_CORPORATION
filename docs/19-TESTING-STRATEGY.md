@@ -38,5 +38,6 @@ Mọi Pull Request phải vượt qua đủ **9 bước cổng chất lượng**
 ## 3. Bộ Kịch Bản Kiểm Thử Trọng Yếu (Critical Scenarios)
 
 - **Phase 1.1–1.2:** Clean DB migration + `pgvector` check, owner bootstrap, login/logout/refresh reuse detection, RBAC/ABAC chặn quyền, 8 phòng ban + Executive agents seed thật, không trạng thái chạy AI giả.
-- **Phase 1.3–1.5:** Dual-mode context sync (`TC-DUAL-01..03`), disable WebGL fallback (`TC-3D-01`), SSE reconnect + `/api/v1/events/since` catch-up.
+- **Phase 1.3:** Migration `0002` idempotent trên PG18, domain rules unit tests (`project-rules`, `task-rules`), kiểm thử tích hợp PostgreSQL 18 + Valkey 9 cho Projects/Members ABAC, Tasks & Human-only assignment, Comments, File upload/magic-bytes/cleanup, Department 6-Tab Workspace, Activity Feed, Private Notifications & Dashboard aggregates, Vitest UI tests và Playwright Chromium E2E Scenarios A–F (đồng thời giữ `Three.js` bundle = 0 KB).
+- **Phase 1.4–1.5:** Dual-mode context sync (`TC-DUAL-01..03`), disable WebGL fallback (`TC-3D-01`), SSE reconnect + `/api/v1/events/since` catch-up, `axe-core` automated accessibility scan.
 - **Phase 2+:** AI Provider outage fallback, Budget Guard cap, Workflow cancellation & signal approval, cross-department parent/child workflow (`TC-XDEPT-01`), cross-department knowledge pre-filter block (`TC-SEC-01`).

@@ -1,5 +1,12 @@
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ch/ui';
-import type { AgentConfigStatus, AgentTier, PaginationMeta } from '@ch/contracts';
+import type {
+  AgentConfigStatus,
+  AgentTier,
+  PaginationMeta,
+  ProjectPriority,
+  ProjectStatus,
+  TaskStatus
+} from '@ch/contracts';
 import { AlertCircle, ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ApiClientError, getApiErrorMessage } from '../api-client.js';
@@ -87,6 +94,28 @@ export function AgentTierBadge({ tier }: { tier: AgentTier }) {
     return <Badge variant="secondary">MANAGER</Badge>;
   }
   return <Badge variant="outline">SPECIALIST</Badge>;
+}
+
+export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
+  if (status === 'ACTIVE') return <Badge variant="success">ACTIVE</Badge>;
+  if (status === 'COMPLETED') return <Badge variant="default">COMPLETED</Badge>;
+  if (status === 'ON_HOLD' || status === 'DRAFT') return <Badge variant="warning">{status}</Badge>;
+  return <Badge variant="secondary">{status}</Badge>;
+}
+
+export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+  if (status === 'DONE') return <Badge variant="success">DONE</Badge>;
+  if (status === 'IN_PROGRESS' || status === 'IN_REVIEW') return <Badge variant="default">{status}</Badge>;
+  if (status === 'BLOCKED') return <Badge variant="destructive">BLOCKED</Badge>;
+  if (status === 'CANCELLED') return <Badge variant="secondary">CANCELLED</Badge>;
+  return <Badge variant="outline">{status}</Badge>;
+}
+
+export function PriorityBadge({ priority }: { priority: ProjectPriority }) {
+  if (priority === 'URGENT') return <Badge variant="destructive">URGENT</Badge>;
+  if (priority === 'HIGH') return <Badge variant="warning">HIGH</Badge>;
+  if (priority === 'NORMAL') return <Badge variant="secondary">NORMAL</Badge>;
+  return <Badge variant="outline">LOW</Badge>;
 }
 
 export function PaginationControls({

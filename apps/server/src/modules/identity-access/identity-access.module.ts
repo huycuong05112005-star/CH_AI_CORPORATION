@@ -26,6 +26,7 @@ import { UsersService } from './users.service.js';
   exports: [
     PasswordService,
     TokenService,
+    AuthRateLimiterService,
     AuthorizationService,
     AuthGuard,
     PermissionsGuard,

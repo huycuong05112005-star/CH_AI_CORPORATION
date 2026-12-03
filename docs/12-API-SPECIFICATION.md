@@ -48,15 +48,19 @@
 | `POST` | `/api/v1/agents/:id/activate` & `/deactivate` | Kích hoạt (`CONFIGURED`) / Vô hiệu hóa (`DISABLED`) cấu hình Agent | `workforce:activate` / `workforce:deactivate` |
 | `GET` | `/api/v1/audit-logs` | Truy vấn nhật ký kiểm toán bất biến (ẩn mọi bí mật/token) | `audit:read` (`COMPANY_OWNER` / `ORGANIZATION_ADMIN`) |
 
-### 2.4 Projects, Tasks & Events (Phase 1.3–1.5)
-- `GET / POST / PATCH /api/v1/projects`, `/api/v1/projects/:id`
-- `GET / POST /api/v1/tasks`, `/api/v1/tasks/:id`, `/cancel`, `/pause`, `/resume`, `/retry` (`POST /api/v1/tasks` trả `202 Accepted` khi kích hoạt Workflow từ Phase 2)
-- `GET /api/v1/events/stream` (**NestJS SSE** stream theo `organizationId` & quyền đọc)
-- `GET /api/v1/events/since?cursor=...` (Catch-up API khôi phục sự kiện lỡ khi reconnect)
+### 2.4 Projects, Tasks, Dashboard, Departments & Activity (Phase 1.3–1.5)
+- `GET / POST /api/v1/projects`, `GET / PATCH /api/v1/projects/:id`, `POST /api/v1/projects/:id/archive`, `GET / POST /api/v1/projects/:id/members`, `DELETE /api/v1/projects/:id/members/:userId`, `GET /api/v1/projects/:id/tasks`, `GET /api/v1/projects/:id/activity`, `GET / POST /api/v1/projects/:id/files`
+- `GET / POST /api/v1/tasks`, `GET / PATCH /api/v1/tasks/:id`, `POST /api/v1/tasks/:id/status`, `POST /api/v1/tasks/:id/reopen`, `GET / POST /api/v1/tasks/:id/comments`, `PATCH / DELETE /api/v1/tasks/:id/comments/:commentId`, `GET /api/v1/tasks/:id/activity`, `GET / POST /api/v1/tasks/:id/files` (Human-only assignment ở Phase 1.3; các endpoint điều khiển workflow `/cancel`, `/pause`, `/resume`, `/retry` và `202 Accepted` cho AI/Workflow thuộc Phase 2)
+- `GET /api/v1/departments/:id/overview`, `/projects`, `/tasks`, `/members`, `/workforce`, `/activity` (Phase 1.3 Department 6-Tab Workspace)
+- `GET /api/v1/dashboard/overview` (Executive Dashboard real PostgreSQL aggregates)
+- `GET /api/v1/activity` (Activity Feed theo organization & department visibility)
+- `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/read-all`, `GET /api/v1/notifications/:id`, `POST /api/v1/notifications/:id/read`
+- `GET /api/v1/events/stream` (**Phase 1.5 — NestJS SSE** stream theo `organizationId` & quyền đọc)
+- `GET /api/v1/events/since?cursor=...` (**Phase 1.5 — Catch-up API** khôi phục sự kiện lỡ khi reconnect)
 
-### 2.5 Workflows, Approvals, Knowledge, Files, AI Models, Tools & Usage (Phase 2+)
-- `GET / POST /api/v1/workflows`, `GET / POST /api/v1/approvals/:id/resolve` (gửi Temporal Signal `approvalResolvedSignal`)
-- `GET / POST /api/v1/knowledge/collections`, `/documents`, `/search`
-- `POST /api/v1/files/upload` & `GET /api/v1/files/:id/signed-url` (qua `ObjectStoragePort`)
-- `GET / POST / PATCH /api/v1/models/providers`, `/models/configs`, `/tools`, `/integrations/connections`
-- `GET /api/v1/analytics/executive-summary`, `/costs`, `/performance`
+### 2.5 Workflows, Approvals, Knowledge, Files, AI Models, Tools & Usage (Phase 1.3 Files + Phase 2+)
+- `GET /api/v1/files/:id`, `GET /api/v1/files/:id/download`, `DELETE /api/v1/files/:id` (Phase 1.3 tải lên gắn qua `/projects/:id/files` & `/tasks/:id/files`, lưu qua `OBJECT_STORAGE_PORT` + magic-byte validation; signed-url thuộc Phase 2+)
+- `GET / POST /api/v1/workflows`, `GET / POST /api/v1/approvals/:id/resolve` (Phase 2 — gửi Temporal Signal `approvalResolvedSignal`)
+- `GET / POST /api/v1/knowledge/collections`, `/documents`, `/search` (Phase 2+)
+- `GET / POST / PATCH /api/v1/models/providers`, `/models/configs`, `/tools`, `/integrations/connections` (Phase 2+)
+- `GET /api/v1/analytics/executive-summary`, `/costs`, `/performance` (Phase 2+)

@@ -26,7 +26,22 @@ export const PERMISSION_CODES = [
   { code: 'workforce:update', description: 'Update AI agent profiles' },
   { code: 'workforce:activate', description: 'Activate AI agent configurations' },
   { code: 'workforce:deactivate', description: 'Deactivate AI agent configurations' },
-  { code: 'audit:read', description: 'Read immutable audit logs' }
+  { code: 'audit:read', description: 'Read immutable audit logs' },
+  { code: 'projects:read', description: 'Read business projects and members' },
+  { code: 'projects:create', description: 'Create business projects' },
+  { code: 'projects:update', description: 'Update business projects' },
+  { code: 'projects:archive', description: 'Archive business projects' },
+  { code: 'projects:members:manage', description: 'Manage project team members' },
+  { code: 'tasks:read', description: 'Read business tasks and comments' },
+  { code: 'tasks:create', description: 'Create business tasks and subtasks' },
+  { code: 'tasks:update', description: 'Update business task details and status' },
+  { code: 'tasks:assign', description: 'Assign tasks to human employees' },
+  { code: 'tasks:comment', description: 'Comment on business tasks' },
+  { code: 'tasks:cancel', description: 'Cancel business tasks' },
+  { code: 'activity:read', description: 'Read business activity timeline' },
+  { code: 'files:read', description: 'View and download deliverables/files' },
+  { code: 'files:upload', description: 'Upload deliverables and attach files' },
+  { code: 'files:delete', description: 'Delete deliverables and files' }
 ] as const;
 
 export const INITIAL_ROLES: Array<{
@@ -61,7 +76,22 @@ export const INITIAL_ROLES: Array<{
       'workforce:update',
       'workforce:activate',
       'workforce:deactivate',
-      'audit:read'
+      'audit:read',
+      'projects:read',
+      'projects:create',
+      'projects:update',
+      'projects:archive',
+      'projects:members:manage',
+      'tasks:read',
+      'tasks:create',
+      'tasks:update',
+      'tasks:assign',
+      'tasks:comment',
+      'tasks:cancel',
+      'activity:read',
+      'files:read',
+      'files:upload',
+      'files:delete'
     ]
   },
   {
@@ -77,20 +107,56 @@ export const INITIAL_ROLES: Array<{
       'workforce:create',
       'workforce:update',
       'workforce:activate',
-      'workforce:deactivate'
+      'workforce:deactivate',
+      'projects:read',
+      'projects:create',
+      'projects:update',
+      'projects:archive',
+      'projects:members:manage',
+      'tasks:read',
+      'tasks:create',
+      'tasks:update',
+      'tasks:assign',
+      'tasks:comment',
+      'tasks:cancel',
+      'activity:read',
+      'files:read',
+      'files:upload',
+      'files:delete'
     ]
   },
   {
     code: 'EMPLOYEE',
     name: 'Employee',
-    description: 'Views organization, departments, and configured AI workforce',
-    permissions: ['organization:read', 'departments:read', 'workforce:read']
+    description: 'Views organization, departments, and collaborates on assigned projects and tasks',
+    permissions: [
+      'organization:read',
+      'users:read',
+      'departments:read',
+      'workforce:read',
+      'projects:read',
+      'tasks:read',
+      'tasks:create',
+      'tasks:update',
+      'tasks:comment',
+      'activity:read',
+      'files:read',
+      'files:upload'
+    ]
   },
   {
     code: 'VIEWER',
     name: 'Viewer',
-    description: 'Read-only access to organization, departments, and AI workforce registry',
-    permissions: ['organization:read', 'departments:read', 'workforce:read']
+    description: 'Read-only access to organization, departments, projects, tasks, and AI workforce registry',
+    permissions: [
+      'organization:read',
+      'departments:read',
+      'workforce:read',
+      'projects:read',
+      'tasks:read',
+      'activity:read',
+      'files:read'
+    ]
   }
 ];
 

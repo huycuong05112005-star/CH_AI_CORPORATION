@@ -1,8 +1,8 @@
 # Nhật Ký Công Việc Triển Khai (Rebaselined Implementation Backlog)
 
-> **Trạng thái:** Phase 1.1 & Phase 1.2 Completed (Gate 1, 2 & 3 Passed) — Chờ phê duyệt chuyển sang Phase 1.3
+> **Trạng thái:** Phase 1.1 & 1.2 Accepted (`081812d`, tag `phase-1.2-accepted`) · Phase 1.3 Completed on `feature/phase-1.3-enterprise-workspace` (Awaiting Review/Merge)
 > **Ngăn xếp chuẩn:** `pnpm` + Turborepo | Node.js 24 LTS | NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9
-> **Quy tắc:** Không cài đặt `@temporalio/*`, Vercel AI SDK 7, Three.js/R3F hay Python Workers trong Phase 1.1–1.2.
+> **Quy tắc:** Không cài đặt `@temporalio/*`, Vercel AI SDK 7, Three.js/R3F hay Python Workers trong Phase 1.1–1.3.
 
 ---
 
@@ -31,8 +31,15 @@
   - `[x]` `P1.2-07`: Xây dựng 9 trang Frontend kết nối API thật: Login, Executive Dashboard (empty state trung thực, không fake chart), Organization Settings, Department Management, Department Details, AI Workforce Registry, AI Employee Details, User Preferences, Audit Logs.
   - `[x]` `P1.2-08`: Bộ kiểm thử tích hợp & E2E đầy đủ cho Auth, Org, Departments, Workforce Registry, Audit & Frontend (không load Three.js, không cài Temporal).
 
-### Phase 1.3: Enterprise Workspace & Business Modules
-- **Phạm vi:** `projects`, `tasks` CRUD + parent-child + dependencies, Department Workspace hợp nhất, File upload metadata.
+### Phase 1.3: Enterprise Workspace & Business Modules — `[COMPLETED — Feature Branch]`
+- [x] `P1.3-01`: Migration `0002_phase_1_3_enterprise_workspace.sql` + 9 bảng (`projects`, `project_members`, `tasks`, `task_comments`, `activity_events`, `notifications`, `file_assets`, `project_file_links`, `task_file_links`) + 15 permissions mới (`projects:*`, `tasks:*`, `activity:read`, `files:*`).
+- [x] `P1.3-02`: Projects & Project Members CRUD + Dept-scoped ABAC + Project Membership guard.
+- [x] `P1.3-03`: Tasks CRUD, parent-child `parentTaskId` cùng project, assignment hợp lệ cho nhân sự thật (chặn gán cho AI Agent trong Phase 1.3) & Task Comments (`task_dependencies` lùi sang Phase 2).
+- [x] `P1.3-04`: Department 6-Tab Workspace (`/overview`, `/projects`, `/tasks`, `/members`, `/workforce`, `/activity`).
+- [x] `P1.3-05`: Executive Dashboard (`/api/v1/dashboard/overview`) dùng SQL aggregates thật trên PostgreSQL 18.
+- [x] `P1.3-06`: Activity Feed (`/api/v1/activity`) & Private Notifications (`/api/v1/notifications`).
+- [x] `P1.3-07`: File Upload/Download/Delete (`/api/v1/files`) qua `OBJECT_STORAGE_PORT` với magic-byte & executable validation (`av_scan_status = 'NOT_INTEGRATED'`).
+- [x] `P1.3-08`: Frontend Enterprise Workspace + Unit, PG18 Integration & Playwright Chromium E2E Tests (Zero Three.js bundle).
 ### Phase 1.4: Virtual Headquarters & 3D Navigation
 - **Phạm vi:** Lazy-loaded Three.js / R3F v9, tầng B1/F1–F8/F9 Reserved/F10, 4 mức camera, `DepartmentInspectorDrawer`, 2D Fallback.
 ### Phase 1.5: Shared State, Realtime Synchronization & QA

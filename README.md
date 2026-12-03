@@ -3,9 +3,9 @@
 > **Tên làm việc:** CH AI CORPORATION (có thể cấu hình động)  
 > **Phân loại:** Nền tảng Tập đoàn Số vận hành bằng AI (AI-Powered Digital Corporation / AI Operating System for Business)  
 > **Ngăn xếp kiến trúc chuẩn:** `pnpm` + Turborepo Monorepo | Node.js 24 LTS + NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 + R3F v9 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Temporal TypeScript SDK + Vercel AI SDK 7 *(Phase 2)* | Python 3.14 Workers *(Phase 4)*  
-> **Trạng thái hiện tại:** `PHASE 1.1 & PHASE 1.2 COMPLETED (GATE 1, 2 & 3 PASSED)` — Đang dừng chờ Chủ sở hữu đánh giá trước khi phê duyệt Phase 1.3
+> **Trạng thái hiện tại:** `PHASE 1.1 & 1.2 ACCEPTED` (`phase-1.2-accepted`) · `PHASE 1.3 IMPLEMENTED & VERIFIED ON FEATURE BRANCH` (`feature/phase-1.3-enterprise-workspace`)
 
-- `MODE` / `STATUS`: `Phase 1.1 + Phase 1.2 Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Phase 1.3 Approval`
+- `MODE` / `STATUS`: `Phase 1.3 Enterprise Workspace Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Owner Review & Merge`
 
 ---
 
@@ -113,6 +113,8 @@ pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Com
 - [29-PHASE-1-1-IMPLEMENTATION-REPORT.md](./docs/29-PHASE-1-1-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai & nghiệm thu Phase 1.1 (`Gate 1`).
 - [30-PHASE-1-2-IMPLEMENTATION-REPORT.md](./docs/30-PHASE-1-2-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.2 (`Gate 2`).
 - [31-PHASE-1-INTEGRATION-TEST-REPORT.md](./docs/31-PHASE-1-INTEGRATION-TEST-REPORT.md) — Báo cáo kiểm thử tích hợp PostgreSQL 18 + Valkey 9 + Playwright E2E (`Gate 3`).
+- [32-PHASE-1-3-IMPLEMENTATION-REPORT.md](./docs/32-PHASE-1-3-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.3 (Enterprise Workspace & Business Operations).
+- [33-PHASE-1-3-TEST-REPORT.md](./docs/33-PHASE-1-3-TEST-REPORT.md) — Báo cáo kiểm thử toàn trình Phase 1.3 (Unit, PG18 Integration, Web Vitest & Chromium E2E).
 
 ### Sơ Đồ Kiến Trúc (`docs/diagrams/`)
 - [system-context.mmd](./docs/diagrams/system-context.mmd) | [enterprise-architecture.mmd](./docs/diagrams/enterprise-architecture.mmd) | [corporate-organization.mmd](./docs/diagrams/corporate-organization.mmd)

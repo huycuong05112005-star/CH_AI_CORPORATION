@@ -1,13 +1,14 @@
 import type { UserPreferenceDto } from '@ch/contracts';
-import { Badge, Button, cn } from '@ch/ui';
+import { Badge, Button, cn, Input } from '@ch/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
-  Bell,
   Briefcase,
   Building,
   Building2,
+  CheckSquare,
   Cpu,
+  History,
   Layers,
   LayoutDashboard,
   LogIn,
@@ -16,14 +17,16 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
   UserCircle2,
   X
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { NotificationBell } from '../features/notifications/NotificationBell.js';
 import { APP_CONFIG, apiFetch, hydrateAuthSession } from '../shared/api-client.js';
 import { useAuthStore } from '../shared/auth-store.js';
 import { useUiStore, type ThemePreference } from '../shared/ui-store.js';
@@ -38,13 +41,15 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Executive Dashboard', to: '/', icon: LayoutDashboard, available: true },
-  { label: 'Organization', to: '/organization', icon: Building, available: true },
+  { label: 'Projects', to: '/projects', icon: Briefcase, available: true },
+  { label: 'Tasks', to: '/tasks', icon: CheckSquare, available: true },
   { label: 'Departments', to: '/departments', icon: Layers, available: true },
   { label: 'AI Workforce', to: '/workforce', icon: Cpu, available: true },
+  { label: 'Activity', to: '/activity', icon: History, available: true },
+  { label: 'Organization', to: '/organization', icon: Building, available: true },
   { label: 'Security & Audit', to: '/audit', icon: ShieldCheck, available: true },
   { label: 'Preferences', to: '/preferences', icon: SlidersHorizontal, available: true },
   { label: 'System Status', to: '/system-status', icon: Activity, available: true },
-  { label: 'Tasks & Projects', to: '/tasks', icon: Briefcase, available: false, phaseLabel: 'Phase 1.3' },
   { label: 'Virtual HQ (3D)', to: '/hq', icon: Building2, available: false, phaseLabel: 'Phase 1.4' }
 ];
 
@@ -71,6 +76,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { status: authStatus, user, clearSession } = useAuthStore();
+  const [globalSearch, setGlobalSearch] = useState('');
   const {
     theme,
     setTheme,
@@ -311,11 +317,33 @@ export function AppShell() {
             </Button>
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">Enterprise Workspace</span>
-              <Badge variant="secondary">Phase 1.2</Badge>
+              <Badge variant="secondary">Phase 1.3</Badge>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {authStatus === 'authenticated' && (
+              <form
+                onSubmit={(e: FormEvent) => {
+                  e.preventDefault();
+                  const term = globalSearch.trim();
+                  if (term) {
+                    void navigate(`/tasks?q=${encodeURIComponent(term)}`);
+                  }
+                }}
+                className="relative hidden lg:block"
+              >
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  aria-label="Global workspace search"
+                  placeholder="Search tasks..."
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  className="h-8 w-44 pl-8 text-xs"
+                />
+              </form>
+            )}
+
             <Button
               type="button"
               variant="outline"
@@ -331,16 +359,7 @@ export function AppShell() {
               <span className="hidden capitalize sm:inline">{theme}</span>
             </Button>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled
-              title="Notifications available in Phase 1.5"
-              aria-label="Notifications (coming soon)"
-            >
-              <Bell className="h-4 w-4" />
-            </Button>
+            <NotificationBell />
 
             {authStatus === 'authenticated' && user ? (
               <div className="flex items-center gap-2">

@@ -1,8 +1,8 @@
 # Trạng Thái Dự Án (Project Status)
 
-> **Cập nhật lần cuối:** 2026-12-03 (`Phase 1.1` & `Phase 1.2` đã hoàn thành toàn bộ và vượt qua Gate 1, Gate 2, Gate 3)
-> **Giai đoạn hiện tại:** `Dừng bàn giao sau Phase 1.2 — Chờ Chủ sở hữu đánh giá trước khi triển khai Phase 1.3`
-> **Cổng đã vượt qua:** **Gate 1 (Phase 1.1: 19/19 DoD)** · **Gate 2 (Phase 1.2 Security, DB, API & UI)** · **Gate 3 (Full Workspace + Real PG18/Valkey 9 + Playwright E2E Audit)**
+> **Cập nhật lần cuối:** 2026-12-03 (`Phase 1.3` đã hoàn thành triển khai & kiểm thử tích hợp trên nhánh `feature/phase-1.3-enterprise-workspace`)
+> **Giai đoạn hiện tại:** `Hoàn thành Phase 1.3 trên nhánh feature/phase-1.3-enterprise-workspace — Chờ Chủ sở hữu review, merge vào main và nghiệm thu`
+> **Cổng đã vượt qua:** **Gate 1 (Phase 1.1: 19/19 DoD)** · **Gate 2 (Phase 1.2 Security, DB, API & UI)** · **Gate 3 (Phase 1.2 Integration + PG18/Valkey 9 + Playwright E2E)** · **Phase 1.3 Verification (Unit, Real PG18/Valkey 9 Integration, Web Vitest & Chromium E2E)**
 
 ---
 
@@ -20,7 +20,7 @@
 | Product Blueprint, Audit & Architecture Rebaseline | **Completed (Design & Validated)** | Đã cập nhật toàn bộ tài liệu + thêm `26`, `27`, `28` theo ngăn xếp Node 24 / NestJS 12 / React 19.3 / Vite 8 / PG 18 / Drizzle / Valkey 9 / Temporal / AI SDK 7. |
 | Phase 1.1 — Project Infrastructure & Database Foundation | **Completed (Gate 1 Passed — 19/19)** | Monorepo `pnpm` + Turborepo, Docker Compose (`pgvector/pgvector:pg18`, `valkey:9-alpine`), NestJS 12 + React 19.3 shells, `ObjectStoragePort` (`LocalFilesystemStorageAdapter`), Drizzle foundation, CI. Xem [29-PHASE-1-1-IMPLEMENTATION-REPORT.md](./docs/29-PHASE-1-1-IMPLEMENTATION-REPORT.md). |
 | Phase 1.2 — Auth, Organization & AI Workforce Registry | **Completed (Gate 2 & 3 Passed)** | Argon2id + Rotating Refresh Cookies (reuse detection + CSRF), `owner:bootstrap`, RBAC + Dept ABAC, 8 phòng ban, `agent_profiles` + `agent_versions` (`DRAFT`/`CONFIGURED`/`DISABLED` — không giả lập AI), `UserPreference`, `AuditLog` redaction, 9 trang UI thật + Playwright E2E. Xem [30-PHASE-1-2-IMPLEMENTATION-REPORT.md](./docs/30-PHASE-1-2-IMPLEMENTATION-REPORT.md) & [31-PHASE-1-INTEGRATION-TEST-REPORT.md](./docs/31-PHASE-1-INTEGRATION-TEST-REPORT.md). |
-| Phase 1.3 — Enterprise Workspace & Business Modules | **Not Started (Planned)** | Dashboard, Projects, Tasks CRUD, Department Management & Workspace. |
+| Phase 1.3 — Enterprise Workspace & Business Modules | **Completed (Awaiting Owner Review on `feature/phase-1.3-enterprise-workspace`)** | Dashboard tổng hợp dữ liệu thật, Projects & Members, Tasks CRUD & Assignment (Human-only), Comments, File Assets/Links, Department 6-Tab Workspace, Activity Feed & Notifications. Xem [32-PHASE-1-3-IMPLEMENTATION-REPORT.md](./docs/32-PHASE-1-3-IMPLEMENTATION-REPORT.md) & [33-PHASE-1-3-TEST-REPORT.md](./docs/33-PHASE-1-3-TEST-REPORT.md). |
 | Phase 1.4 — Virtual Headquarters & 3D Navigation | **Not Started (Planned)** | Lazy-loaded Three.js / R3F v9 + 2D Fallback. |
 | Phase 1.5 — Shared State, Realtime Sync & QA | **Not Started (Planned)** | Outbox -> Valkey Pub/Sub -> NestJS SSE + Catch-Up API + Playwright E2E. |
 | Phase 2 — Temporal, Vercel AI SDK 7 & AI Runtime | **Not Started (Planned)** | Hoãn cài đặt `@temporalio/*` và `ai` v7 tới Phase 2. |
