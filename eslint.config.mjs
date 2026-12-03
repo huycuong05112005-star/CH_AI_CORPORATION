@@ -13,8 +13,12 @@ export default tseslint.config(
       '**/*.mjs',
       '**/vite.config.ts',
       '**/vitest.config.ts',
+      '**/playwright.config.ts',
       '**/drizzle.config.ts',
-      '**/tests/**'
+      '**/tests/**',
+      '**/e2e/**',
+      '**/playwright-report/**',
+      '**/test-results/**'
     ]
   },
   js.configs.recommended,

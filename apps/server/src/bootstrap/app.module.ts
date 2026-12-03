@@ -5,7 +5,13 @@ import { LoggerModule } from 'nestjs-pino';
 import { DatabaseModule } from '../infrastructure/database/database.module.js';
 import { StorageModule } from '../infrastructure/storage/storage.module.js';
 import { ValkeyModule } from '../infrastructure/valkey/valkey.module.js';
+import { AuditModule } from '../modules/audit/audit.module.js';
+import { DepartmentsModule } from '../modules/departments/departments.module.js';
 import { HealthModule } from '../modules/health/health.module.js';
+import { IdentityAccessModule } from '../modules/identity-access/identity-access.module.js';
+import { OrganizationModule } from '../modules/organization/organization.module.js';
+import { PreferencesModule } from '../modules/preferences/preferences.module.js';
+import { WorkforceModule } from '../modules/workforce/workforce.module.js';
 import { CorrelationIdMiddleware } from '../shared/http/correlation-id.middleware.js';
 import { ProblemDetailsFilter } from '../shared/http/problem-details.filter.js';
 import { ResponseEnvelopeInterceptor } from '../shared/http/response-envelope.interceptor.js';
@@ -30,6 +36,12 @@ export class EnvModule {}
     DatabaseModule,
     ValkeyModule,
     StorageModule,
+    AuditModule,
+    IdentityAccessModule,
+    PreferencesModule,
+    OrganizationModule,
+    DepartmentsModule,
+    WorkforceModule,
     HealthModule
   ],
   providers: [

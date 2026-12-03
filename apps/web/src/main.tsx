@@ -13,10 +13,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ThemeProvider>
-      <QueryProvider>
+    <QueryProvider>
+      <ThemeProvider>
         <RouterProvider router={appRouter} />
-      </QueryProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </QueryProvider>
   </StrictMode>
 );

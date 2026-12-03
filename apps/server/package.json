@@ -9,7 +9,8 @@
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "owner:bootstrap": "tsx src/bootstrap/owner-bootstrap.ts"
   },
   "dependencies": {
     "@ch/config": "workspace:*",
@@ -20,9 +21,12 @@
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-node": "12.6.3",
     "@nestjs/swagger": "12.1.3",
+    "argon2": "0.45.2",
     "cookie-parser": "1.4.7",
+    "drizzle-orm": "0.45.4",
     "helmet": "8.3.0",
     "iovalkey": "0.4.0",
+    "jose": "6.2.19",
     "nestjs-pino": "5.3.2",
     "pino": "10.4.0",
     "pino-http": "11.0.0",

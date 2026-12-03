@@ -7,6 +7,7 @@ interface UiStoreState {
   sidebarCollapsed: boolean;
   mobileMenuOpen: boolean;
   setTheme: (theme: ThemePreference) => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
   setMobileMenuOpen: (open: boolean) => void;
 }
@@ -16,6 +17,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   sidebarCollapsed: false,
   mobileMenuOpen: false,
   setTheme: (theme) => set({ theme }),
+  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setMobileMenuOpen: (mobileMenuOpen) => set({ mobileMenuOpen })
 }));

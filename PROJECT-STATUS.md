@@ -1,15 +1,15 @@
 # Trạng Thái Dự Án (Project Status)
 
-> **Cập nhật lần cuối:** 2026-12-03 (Đang thực thi Phase 1.1 — Chờ Docker Desktop chạy để hoàn tất Gate 1 DB/Valkey trước khi qua Phase 1.2)  
-> **Giai đoạn hiện tại:** `Phase 1.1 — Project Infrastructure & Database Foundation` (Mã nguồn, build, lint, typecheck, unit tests & server smoke test đã PASS; bị chặn ở kiểm thử Docker container PostgreSQL 18 + Valkey 9 do `com.docker.service` đang Stopped)  
-> **Cổng tiếp theo:** Hoàn tất xác minh Docker + PostgreSQL 18 (`pgvector`) + Valkey 9 + `pnpm db:migrate` để đóng **Gate 1 (Phase 1.1)** rồi mới triển khai **Phase 1.2**
+> **Cập nhật lần cuối:** 2026-12-03 (`Phase 1.1` & `Phase 1.2` đã hoàn thành toàn bộ và vượt qua Gate 1, Gate 2, Gate 3)
+> **Giai đoạn hiện tại:** `Dừng bàn giao sau Phase 1.2 — Chờ Chủ sở hữu đánh giá trước khi triển khai Phase 1.3`
+> **Cổng đã vượt qua:** **Gate 1 (Phase 1.1: 19/19 DoD)** · **Gate 2 (Phase 1.2 Security, DB, API & UI)** · **Gate 3 (Full Workspace + Real PG18/Valkey 9 + Playwright E2E Audit)**
 
 ---
 
-## 1. Kết Quả Kiểm Tra Workspace & Kho Lưu Trữ
+## 1. Kết Quả Kiểm Tra Workspace & Hạ Tầng Thực Tế
 
 - **Thư mục làm việc:** `e:\CA_NHAN_CV\CH_AI_CORPORATION`
-- **Tình trạng hiện tại:** Chỉ chứa tài liệu kiến trúc và cấu trúc thiết kế (`README.md`, `PROJECT-STATUS.md`, `IMPLEMENTATION-BACKLOG.md`, `ARCHITECTURE-DECISION-RECORDS.md`, `docs/*`). Chưa có mã nguồn ứng dụng, migration hay package cài đặt nào.
+- **Tình trạng hiện tại:** Đã hoàn thiện đầy đủ Monorepo 7 packages (`apps/server`, `apps/web`, `packages/{config,contracts,database,observability,ui}`), Docker Compose (`pgvector/pgvector:pg18`, `valkey/valkey:9-alpine`), 2 Drizzle migrations (`0000_enable_pgvector.sql`, `0001_phase_1_2_core_org_auth_registry.sql`), NestJS 12 NodeAdapter APIs + `owner:bootstrap`, 9 trang Frontend React 19.3 + Vite 8, và bộ kiểm thử tự động 27 Vitest tests + 1 Playwright Chromium E2E pass 100%.
 
 ---
 
@@ -18,8 +18,8 @@
 | Hạng mục | Trạng thái hiện tại | Ghi chú |
 |---|---|---|
 | Product Blueprint, Audit & Architecture Rebaseline | **Completed (Design & Validated)** | Đã cập nhật toàn bộ tài liệu + thêm `26`, `27`, `28` theo ngăn xếp Node 24 / NestJS 12 / React 19.3 / Vite 8 / PG 18 / Drizzle / Valkey 9 / Temporal / AI SDK 7. |
-| Phase 1.1 — Project Infrastructure & Database Foundation | **Not Started (Planned)** | Monorepo `pnpm` + Turborepo, Docker Compose (`pgvector/pgvector:pg18`, `valkey:9-alpine`), NestJS 12 + React 19.3 shells, `ObjectStoragePort` (`LocalFilesystemStorageAdapter`), Drizzle foundation, CI. |
-| Phase 1.2 — Auth, Organization & AI Workforce Registry | **Not Started (Planned)** | Argon2id + Rotating Refresh Cookies, `owner:bootstrap`, RBAC + Dept ABAC, 8 phòng ban, `agent_profiles` (`DRAFT`/`CONFIGURED`/`DISABLED` — không chạy AI), `UserPreference`, `AuditLog`. |
+| Phase 1.1 — Project Infrastructure & Database Foundation | **Completed (Gate 1 Passed — 19/19)** | Monorepo `pnpm` + Turborepo, Docker Compose (`pgvector/pgvector:pg18`, `valkey:9-alpine`), NestJS 12 + React 19.3 shells, `ObjectStoragePort` (`LocalFilesystemStorageAdapter`), Drizzle foundation, CI. Xem [29-PHASE-1-1-IMPLEMENTATION-REPORT.md](./docs/29-PHASE-1-1-IMPLEMENTATION-REPORT.md). |
+| Phase 1.2 — Auth, Organization & AI Workforce Registry | **Completed (Gate 2 & 3 Passed)** | Argon2id + Rotating Refresh Cookies (reuse detection + CSRF), `owner:bootstrap`, RBAC + Dept ABAC, 8 phòng ban, `agent_profiles` + `agent_versions` (`DRAFT`/`CONFIGURED`/`DISABLED` — không giả lập AI), `UserPreference`, `AuditLog` redaction, 9 trang UI thật + Playwright E2E. Xem [30-PHASE-1-2-IMPLEMENTATION-REPORT.md](./docs/30-PHASE-1-2-IMPLEMENTATION-REPORT.md) & [31-PHASE-1-INTEGRATION-TEST-REPORT.md](./docs/31-PHASE-1-INTEGRATION-TEST-REPORT.md). |
 | Phase 1.3 — Enterprise Workspace & Business Modules | **Not Started (Planned)** | Dashboard, Projects, Tasks CRUD, Department Management & Workspace. |
 | Phase 1.4 — Virtual Headquarters & 3D Navigation | **Not Started (Planned)** | Lazy-loaded Three.js / R3F v9 + 2D Fallback. |
 | Phase 1.5 — Shared State, Realtime Sync & QA | **Not Started (Planned)** | Outbox -> Valkey Pub/Sub -> NestJS SSE + Catch-Up API + Playwright E2E. |

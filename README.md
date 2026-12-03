@@ -3,9 +3,9 @@
 > **Tên làm việc:** CH AI CORPORATION (có thể cấu hình động)  
 > **Phân loại:** Nền tảng Tập đoàn Số vận hành bằng AI (AI-Powered Digital Corporation / AI Operating System for Business)  
 > **Ngăn xếp kiến trúc chuẩn:** `pnpm` + Turborepo Monorepo | Node.js 24 LTS + NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 + R3F v9 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Temporal TypeScript SDK + Vercel AI SDK 7 *(Phase 2)* | Python 3.14 Workers *(Phase 4)*  
-> **Trạng thái hiện tại:** `ARCHITECTURE REBASELINE COMPLETED` — Đang chờ phê duyệt của Chủ sở hữu để bắt đầu Phase 1.1 & Phase 1.2
+> **Trạng thái hiện tại:** `PHASE 1.1 & PHASE 1.2 COMPLETED (GATE 1, 2 & 3 PASSED)` — Đang dừng chờ Chủ sở hữu đánh giá trước khi phê duyệt Phase 1.3
 
-- `MODE` / `STATUS`: `Phase 1.1 Code & Tests Ready — Waiting for Docker Desktop Engine to complete Gate 1 DB/Valkey verification before Phase 1.2`
+- `MODE` / `STATUS`: `Phase 1.1 + Phase 1.2 Verified on PostgreSQL 18 + Valkey 9 + Playwright Chromium E2E — Awaiting Phase 1.3 Approval`
 
 ---
 
@@ -43,14 +43,21 @@ Migration `0000_enable_pgvector.sql` kích hoạt `CREATE EXTENSION IF NOT EXIST
 pnpm db:generate
 ```
 
-### 5. Các lệnh phát triển & kiểm thử chuẩn
+### 5. Khởi tạo tài khoản Owner ban đầu (`Phase 1.2`)
+```bash
+pnpm --filter @ch/server owner:bootstrap -- --email owner@corp.local --name "Company Owner"
+```
+*(Đặt `OWNER_BOOTSTRAP_PASSWORD` >= 12 ký tự qua biến môi trường hoặc nhập tương tác — không có mật khẩu mặc định gắn cứng trong mã nguồn.)*
+
+### 6. Các lệnh phát triển & kiểm thử chuẩn
 - `pnpm dev`: Chạy song song Web (`http://localhost:5173`) và NestJS API (`http://127.0.0.1:4000/api/v1`) ở chế độ hot reload.
 - `pnpm build`: Build production cho toàn bộ workspace (`@ch/web`, `@ch/server`, `@ch/database`, `@ch/contracts`, `@ch/config`, `@ch/ui`, `@ch/observability`).
 - `pnpm lint`: Kiểm tra ESLint + ranh giới phụ thuộc (`eslint-plugin-boundaries`).
 - `pnpm typecheck`: Kiểm tra kiểu TypeScript `strict` toàn monorepo.
-- `pnpm test`: Chạy Vitest trên tất cả workspace packages.
+- `pnpm test`: Chạy Vitest trên tất cả workspace packages (bao gồm kiểm thử tích hợp PostgreSQL 18 + Valkey 9 của `@ch/server`).
+- `pnpm --filter @ch/web test:e2e`: Chạy Playwright Chromium E2E test toàn trình.
 
-### 6. Kiểm tra Health Endpoints
+### 7. Kiểm tra Health Endpoints
 - `GET /api/v1/health/live` — Liveness probe.
 - `GET /api/v1/health/ready` — Readiness probe (trả `503` nếu PostgreSQL/`pgvector` hoặc Storage chưa sẵn sàng; báo trạng thái Valkey độc lập).
 - `GET /api/v1/health` — Báo cáo đầy đủ trạng thái PostgreSQL, Valkey và `LocalFilesystemStorageAdapter`.
@@ -103,6 +110,9 @@ pnpm db:generate
 - [26-ENGINEERING-STRUCTURE.md](./docs/26-ENGINEERING-STRUCTURE.md) — Cấu trúc Monorepo, phân tầng Hexagonal NestJS, Frontend feature boundaries & Governance.
 - [27-TECHNOLOGY-COMPATIBILITY-MATRIX.md](./docs/27-TECHNOLOGY-COMPATIBILITY-MATRIX.md) — Ma trận tương thích phiên bản đã kiểm chứng.
 - [28-ARCHITECTURE-REBASELINE-REPORT.md](./docs/28-ARCHITECTURE-REBASELINE-REPORT.md) — Báo cáo tổng hợp tái định chuẩn kiến trúc (Architecture Rebaseline Report).
+- [29-PHASE-1-1-IMPLEMENTATION-REPORT.md](./docs/29-PHASE-1-1-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai & nghiệm thu Phase 1.1 (`Gate 1`).
+- [30-PHASE-1-2-IMPLEMENTATION-REPORT.md](./docs/30-PHASE-1-2-IMPLEMENTATION-REPORT.md) — Báo cáo triển khai Phase 1.2 (`Gate 2`).
+- [31-PHASE-1-INTEGRATION-TEST-REPORT.md](./docs/31-PHASE-1-INTEGRATION-TEST-REPORT.md) — Báo cáo kiểm thử tích hợp PostgreSQL 18 + Valkey 9 + Playwright E2E (`Gate 3`).
 
 ### Sơ Đồ Kiến Trúc (`docs/diagrams/`)
 - [system-context.mmd](./docs/diagrams/system-context.mmd) | [enterprise-architecture.mmd](./docs/diagrams/enterprise-architecture.mmd) | [corporate-organization.mmd](./docs/diagrams/corporate-organization.mmd)

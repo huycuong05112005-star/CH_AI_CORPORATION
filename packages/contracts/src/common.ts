@@ -7,6 +7,8 @@ export const paginationMetaSchema = z.object({
   totalPages: z.number().int().min(0)
 });
 
+export type PaginationMeta = z.infer<typeof paginationMetaSchema>;
+
 export const responseMetaSchema = z.object({
   requestId: z.string(),
   timestamp: z.string(),

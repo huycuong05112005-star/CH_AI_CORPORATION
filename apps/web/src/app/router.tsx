@@ -1,6 +1,38 @@
-import { createBrowserRouter } from 'react-router';
-import { AppShell } from './AppShell.js';
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
+import { AuditLogsPage } from '../features/audit/AuditLogsPage.js';
+import { LoginPage } from '../features/auth/LoginPage.js';
+import { ExecutiveDashboardPage } from '../features/dashboard/ExecutiveDashboardPage.js';
+import { DepartmentDetailsPage } from '../features/departments/DepartmentDetailsPage.js';
+import { DepartmentManagementPage } from '../features/departments/DepartmentManagementPage.js';
+import { OrganizationSettingsPage } from '../features/organization/OrganizationSettingsPage.js';
+import { UserPreferencesPage } from '../features/preferences/UserPreferencesPage.js';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage.js';
+import { AgentDetailsPage } from '../features/workforce/AgentDetailsPage.js';
+import { WorkforceRegistryPage } from '../features/workforce/WorkforceRegistryPage.js';
+import { useAuthStore } from '../shared/auth-store.js';
+import { LoadingCard } from '../shared/components/StatePanels.js';
+import { AppShell } from './AppShell.js';
+
+export function ProtectedRoute() {
+  const status = useAuthStore((s) => s.status);
+  const location = useLocation();
+
+  if (status === 'initializing') {
+    return <LoadingCard label="Verifying authenticated session..." />;
+  }
+
+  if (status !== 'authenticated') {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  return <Outlet />;
+}
 
 export const appRouter = createBrowserRouter([
   {
@@ -8,8 +40,49 @@ export const appRouter = createBrowserRouter([
     element: <AppShell />,
     children: [
       {
-        index: true,
+        path: 'login',
+        element: <LoginPage />
+      },
+      {
+        path: 'system-status',
         element: <SystemStatusPage />
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            index: true,
+            element: <ExecutiveDashboardPage />
+          },
+          {
+            path: 'organization',
+            element: <OrganizationSettingsPage />
+          },
+          {
+            path: 'departments',
+            element: <DepartmentManagementPage />
+          },
+          {
+            path: 'departments/:id',
+            element: <DepartmentDetailsPage />
+          },
+          {
+            path: 'workforce',
+            element: <WorkforceRegistryPage />
+          },
+          {
+            path: 'workforce/:id',
+            element: <AgentDetailsPage />
+          },
+          {
+            path: 'audit',
+            element: <AuditLogsPage />
+          },
+          {
+            path: 'preferences',
+            element: <UserPreferencesPage />
+          }
+        ]
       }
     ]
   }

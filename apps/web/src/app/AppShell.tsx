@@ -1,21 +1,31 @@
+import type { UserPreferenceDto } from '@ch/contracts';
 import { Badge, Button, cn } from '@ch/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   Bell,
+  Briefcase,
+  Building,
   Building2,
   Cpu,
   Layers,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
   UserCircle2,
   X
 } from 'lucide-react';
-import { Link, Outlet, useLocation } from 'react-router';
-import { APP_CONFIG } from '../shared/api-client.js';
+import { useEffect } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { APP_CONFIG, apiFetch, hydrateAuthSession } from '../shared/api-client.js';
+import { useAuthStore } from '../shared/auth-store.js';
 import { useUiStore, type ThemePreference } from '../shared/ui-store.js';
 
 interface NavItem {
@@ -27,10 +37,14 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'System Status', to: '/', icon: Activity, available: true },
-  { label: 'Departments', to: '/departments', icon: Layers, available: false, phaseLabel: 'Phase 1.2' },
-  { label: 'AI Workforce', to: '/workforce', icon: Cpu, available: false, phaseLabel: 'Phase 1.2' },
-  { label: 'Security & Audit', to: '/audit', icon: ShieldCheck, available: false, phaseLabel: 'Phase 1.2' },
+  { label: 'Executive Dashboard', to: '/', icon: LayoutDashboard, available: true },
+  { label: 'Organization', to: '/organization', icon: Building, available: true },
+  { label: 'Departments', to: '/departments', icon: Layers, available: true },
+  { label: 'AI Workforce', to: '/workforce', icon: Cpu, available: true },
+  { label: 'Security & Audit', to: '/audit', icon: ShieldCheck, available: true },
+  { label: 'Preferences', to: '/preferences', icon: SlidersHorizontal, available: true },
+  { label: 'System Status', to: '/system-status', icon: Activity, available: true },
+  { label: 'Tasks & Projects', to: '/tasks', icon: Briefcase, available: false, phaseLabel: 'Phase 1.3' },
   { label: 'Virtual HQ (3D)', to: '/hq', icon: Building2, available: false, phaseLabel: 'Phase 1.4' }
 ];
 
@@ -40,12 +54,92 @@ const THEME_CYCLE: Record<ThemePreference, ThemePreference> = {
   dark: 'system'
 };
 
+function toApiTheme(theme: ThemePreference): UserPreferenceDto['theme'] {
+  if (theme === 'light') return 'LIGHT';
+  if (theme === 'dark') return 'DARK';
+  return 'SYSTEM';
+}
+
+function toUiTheme(theme: UserPreferenceDto['theme']): ThemePreference {
+  if (theme === 'LIGHT') return 'light';
+  if (theme === 'DARK') return 'dark';
+  return 'system';
+}
+
 export function AppShell() {
   const location = useLocation();
-  const { theme, setTheme, sidebarCollapsed, toggleSidebar, mobileMenuOpen, setMobileMenuOpen } =
-    useUiStore();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { status: authStatus, user, clearSession } = useAuthStore();
+  const {
+    theme,
+    setTheme,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    toggleSidebar,
+    mobileMenuOpen,
+    setMobileMenuOpen
+  } = useUiStore();
+
+  useEffect(() => {
+    void hydrateAuthSession();
+  }, []);
+
+  const prefsQuery = useQuery({
+    queryKey: ['user-preferences'],
+    queryFn: () => apiFetch<UserPreferenceDto>('/users/me/preferences'),
+    enabled: authStatus === 'authenticated'
+  });
+
+  useEffect(() => {
+    if (prefsQuery.data) {
+      setTheme(toUiTheme(prefsQuery.data.theme));
+      setSidebarCollapsed(prefsQuery.data.sidebarCollapsed);
+    }
+  }, [prefsQuery.data, setSidebarCollapsed, setTheme]);
 
   const nextTheme = THEME_CYCLE[theme];
+
+  const handleThemeCycle = () => {
+    setTheme(nextTheme);
+    if (authStatus === 'authenticated') {
+      void apiFetch<UserPreferenceDto>('/users/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ theme: toApiTheme(nextTheme) })
+      })
+        .then((updated) => {
+          queryClient.setQueryData(['user-preferences'], updated);
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const handleSidebarToggle = () => {
+    const nextCollapsed = !sidebarCollapsed;
+    toggleSidebar();
+    if (authStatus === 'authenticated') {
+      void apiFetch<UserPreferenceDto>('/users/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ sidebarCollapsed: nextCollapsed })
+      })
+        .then((updated) => {
+          queryClient.setQueryData(['user-preferences'], updated);
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch<{ loggedOut: boolean }>('/auth/logout', { method: 'POST' });
+    } catch {
+      // Clear local memory even if refresh cookie already expired
+    } finally {
+      clearSession();
+      queryClient.clear();
+      void navigate('/login', { replace: true });
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -66,7 +160,7 @@ export function AppShell() {
                 <p className="truncate text-sm font-semibold tracking-tight">
                   {APP_CONFIG.appName}
                 </p>
-                <p className="text-[11px] text-muted-foreground">Foundation v0.1</p>
+                <p className="text-[11px] text-muted-foreground">Enterprise Workspace</p>
               </div>
             )}
           </div>
@@ -74,7 +168,7 @@ export function AppShell() {
             type="button"
             variant="ghost"
             size="icon"
-            onClick={toggleSidebar}
+            onClick={handleSidebarToggle}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? (
@@ -88,7 +182,10 @@ export function AppShell() {
         <nav className="flex-1 space-y-1 p-2" aria-label="Primary Navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname === item.to;
+            const active =
+              item.to === '/'
+                ? location.pathname === '/'
+                : location.pathname.startsWith(item.to);
 
             if (!item.available) {
               return (
@@ -153,6 +250,10 @@ export function AppShell() {
             <nav className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const active =
+                  item.to === '/'
+                    ? location.pathname === '/'
+                    : location.pathname.startsWith(item.to);
                 if (!item.available) {
                   return (
                     <div
@@ -177,7 +278,12 @@ export function AppShell() {
                     key={item.to}
                     to={item.to}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-md bg-primary px-2.5 py-2 text-sm font-medium text-primary-foreground"
+                    className={cn(
+                      'flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium',
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-foreground hover:bg-accent'
+                    )}
                   >
                     <Icon className="h-4 w-4" />
                     {item.label}
@@ -204,8 +310,8 @@ export function AppShell() {
               <Menu className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">Platform Foundation</span>
-              <Badge variant="secondary">Phase 1.1</Badge>
+              <span className="text-sm font-semibold">Enterprise Workspace</span>
+              <Badge variant="secondary">Phase 1.2</Badge>
             </div>
           </div>
 
@@ -214,7 +320,7 @@ export function AppShell() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setTheme(nextTheme)}
+              onClick={handleThemeCycle}
               aria-label={`Switch theme (current: ${theme})`}
             >
               {theme === 'dark' ? (
@@ -236,16 +342,35 @@ export function AppShell() {
               <Bell className="h-4 w-4" />
             </Button>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled
-              title="Authentication available in Phase 1.2"
-            >
-              <UserCircle2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Auth (Phase 1.2)</span>
-            </Button>
+            {authStatus === 'authenticated' && user ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/preferences"
+                  className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent sm:flex"
+                >
+                  <UserCircle2 className="h-4 w-4" />
+                  <span className="max-w-[140px] truncate font-medium">
+                    {user.fullName}
+                  </span>
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleLogout()}
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </Button>
+              </div>
+            ) : (
+              <Link to="/login">
+                <Button type="button" variant="default" size="sm">
+                  <LogIn className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign In</span>
+                </Button>
+              </Link>
+            )}
           </div>
         </header>
 
