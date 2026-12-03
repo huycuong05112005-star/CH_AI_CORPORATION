@@ -1,0 +1,43 @@
+sequenceDiagram
+    autonumber
+    actor User as Human Owner / User
+    participant API as NestJS API (apps/server)
+    participant Temporal as Temporal Workflow (Deterministic)
+    participant Activity as Temporal Activity (Worker Process)
+    participant AIRuntime as AI Runtime (Vercel AI SDK 7)
+    participant DB as PostgreSQL 18 + Outbox
+    participant SSE as Valkey Pub/Sub -> NestJS SSE
+
+    User->>API: Submit Business Request (POST /api/v1/tasks)
+    API->>DB: Save Task (PENDING) + OutboxEvent
+    DB-->>SSE: Relay TASK_CREATED -> UI
+    API->>Temporal: Start CorporateTaskWorkflow (taskId, correlationId)
+    API-->>User: 202 Accepted (taskId)
+
+    Temporal->>Activity: planExecutionActivity (AI CEO via AI SDK 7)
+    Activity->>AIRuntime: Check Budget Guard & Generate Bounded Plan
+    AIRuntime-->>Activity: Structured Execution Plan (Zod Schema)
+    Activity->>DB: Persist Subtasks + OutboxEvent
+
+    loop For Each Ready Department Branch (Bounded Depth & Steps)
+        Temporal->>Activity: executeAgentActivity (Dept Manager / Specialist)
+        Activity->>AIRuntime: Call Model Router + AI SDK 7 + Scoped pgvector RAG
+        AIRuntime-->>Activity: Structured Output + Usage Metrics
+        alt High/Critical Risk Action Detected
+            Activity->>DB: Create Approval (PENDING) & Task WAITING_FOR_APPROVAL
+            DB-->>SSE: Relay APPROVAL_REQUIRED -> UI
+            Temporal->>Temporal: Wait Durably for approvalResolvedSignal
+            User->>API: POST /api/v1/approvals/:id/resolve
+            API->>DB: Update Approval & AuditLog
+            API->>Temporal: Send approvalResolvedSignal
+        end
+        Activity->>DB: Save Deliverable Ref (ObjectStoragePort) + UsageRecord
+    end
+
+    Temporal->>Activity: qualityControlActivity (EXEC-QC Verification)
+    alt QC Failed & Retries Remaining
+        Activity-->>Temporal: REQUIRES_REVISION (Feedback)
+    else QC Passed
+        Activity->>DB: Mark Task COMPLETED + OutboxEvent
+        DB-->>SSE: Relay TASK_COMPLETED -> Dual-Mode UI
+    end

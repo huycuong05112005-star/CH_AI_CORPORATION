@@ -1,0 +1,42 @@
+flowchart TD
+    RootTask["Parent Task: Launch Campaign for New Cosmetics Brand\n(Owner: AI CEO | Project: PRJ-COSMETICS-2026)"]
+
+    subgraph Phase1["Stage 1: Research Foundation (Parallel)"]
+        R1["DEPT-RESEARCH: Market & Trend Analysis\n(Research Agent)"]
+        R2["DEPT-RESEARCH: Competitor Benchmark & Target Audience\n(BI & Data Analyst Agent)"]
+    end
+
+    subgraph Phase2["Stage 2: Strategy & Financial Bounds"]
+        M1["DEPT-MARKETING: Brand Positioning & GTM Strategy\n(Marketing Manager + Brand Strategist)"]
+        B1["DEPT-BUSINESS: Campaign Budget & ROI Assumptions\n(Finance Analyst Agent)"]
+        Gate1{{"Human Approval Gate 1\nApprove Positioning & Budget Cap"}}
+    end
+
+    subgraph Phase3["Stage 3: Creative & Content Production (Parallel)"]
+        M2["DEPT-MARKETING: Content Plan, SEO & Ad Copy\n(Content + SEO + Ads Agents)"]
+        C1["DEPT-CREATIVE: Logo Concepts & Visual Identity\n(Brand Identity + Graphic Designer)"]
+        C2["DEPT-CREATIVE: Campaign Posters & Product Visuals\n(Image Gen & Editing Agents)"]
+    end
+
+    subgraph Phase4["Stage 4: Quality Verification & Final Delivery"]
+        QC["EXEC-QC: Cross-Department Consistency & Deliverable Audit"]
+        Gate2{{"Human Approval Gate 2\nApprove External Publication Assets"}}
+        Final["Consolidated Launch Proposal & Deliverable Bundle"]
+    end
+
+    RootTask --> R1
+    RootTask --> R2
+    R1 --> M1
+    R2 --> M1
+    R1 --> B1
+    M1 --> Gate1
+    B1 --> Gate1
+    Gate1 -->|"Approved"| M2
+    Gate1 -->|"Approved"| C1
+    C1 --> C2
+    M2 --> QC
+    C2 --> QC
+    B1 --> QC
+    QC -->|"Pass"| Gate2
+    QC -->|"Fail -> REQUIRES_REVISION"| M2
+    Gate2 -->|"Approved"| Final

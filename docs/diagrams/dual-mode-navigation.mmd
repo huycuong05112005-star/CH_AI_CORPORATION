@@ -1,0 +1,29 @@
+flowchart LR
+    subgraph GlobalShell["Persistent Application Shell"]
+        TopBar["Global Top Bar\n(Company Brand | Mode Switcher | Search | Approval Alerts | Task Bell | Profile)"]
+        SharedStore["Shared Context Store & URL Sync\n(selectedDepartmentId, selectedProjectId, selectedTaskId, selectedAgentId, filters)"]
+    end
+
+    TopBar -->|"Toggle Mode (No Reload, Preserves Form Drafts)"| SharedStore
+
+    subgraph ModeA["Mode A: Virtual Headquarters (/hq)"]
+        BuildingView["Building Overview\n(All Floors 1-10 + B1 Status)"]
+        FloorView["Floor Focus\n(Department Rooms & Live Badges)"]
+        DeptPanel["Department Inspector Drawer\n(Manager, Agents, Running/Failed Tasks, Approvals)"]
+        BuildingView -->|"Click Floor"| FloorView
+        FloorView -->|"Click Department"| DeptPanel
+        Fallback2D["WebGL Fallback / Reduced Motion\n(Interactive 2D Isometric/Grid Building)"]
+        BuildingView -.->|"WebGL Error / Pref"| Fallback2D
+    end
+
+    subgraph ModeB["Mode B: Enterprise Workspace (/workspace)"]
+        ExecDash["Executive Dashboard"]
+        DeptSpace["Department Workspace\n(Overview, Agents, Tasks, Workflows, Knowledge, Deliverables)"]
+        TaskCenter["Central Task Center\n(Task Detail, DAG Steps, Logs, Approvals)"]
+        AdminModules["Workforce, Models, Tools, Knowledge, Finance, Audit, Settings"]
+    end
+
+    SharedStore <-->|"Read/Write Context"| ModeA
+    SharedStore <-->|"Read/Write Context"| ModeB
+    DeptPanel -->|"Enter Department Workspace (Preserves deptId)"| DeptSpace
+    TaskCenter -->|"Locate in Virtual HQ (Preserves deptId & taskId)"| DeptPanel

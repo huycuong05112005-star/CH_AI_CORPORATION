@@ -1,0 +1,48 @@
+flowchart LR
+    Owner["Human Owner / Enterprise Users\n(Web Browser: Desktop, Tablet, Mobile)"]
+    ExtCollab["External Collaborators / Viewers"]
+
+    subgraph Platform["CH AI CORPORATION Monorepo (pnpm + Turborepo)"]
+        Frontend["Dual-Mode Web App (apps/web)\nReact 19.3 + Vite 8 + R3F v9 (Lazy) + Tailwind 4"]
+        Backend["API Process (apps/server - NestJS 12 NodeAdapter)\n15+1 Domain Modules + SSE + OpenAPI"]
+        TemporalCluster["Temporal Server & Worker Process (Phase 2)\nDeterministic Workflows + AI SDK 7 Activities"]
+        PythonWorker["Specialized Python 3.14 Workers (Phase 4)\nML / CV / OCR / Data Science / Media"]
+        DB[("PostgreSQL 18 + pgvector 0.8\n(ch_ai_corp + Separate Temporal DBs)")]
+        Cache[("Valkey 9\n(Cache, Rate Limit, Ephemeral Pub/Sub)")]
+        Storage[("ObjectStoragePort\n(Local FS Dev / S3-Compatible Prod)")]
+    end
+
+    subgraph AIProviders["External AI Model Providers (via Vercel AI SDK 7)"]
+        LLM["LLM Providers\n(OpenAI, Google Gemini, Anthropic, Self-Hosted)"]
+        MediaAI["Multimodal AI & Media\n(Image Gen/Edit, Speech STT/TTS)"]
+    end
+
+    subgraph BusinessSystems["External Business Tools & Integrations (Phase 3-5)"]
+        SearchWeb["Web Search & Research APIs"]
+        Comms["Email / Calendar / Social APIs"]
+        DevTools["GitHub / GitLab & Isolated Sandbox"]
+        MapsLogistics["Maps / Routing / Logistics APIs"]
+        MalwareScan["Malware Scanner Adapter"]
+    end
+
+    Observability["Observability Stack\n(Pino, OpenTelemetry, @ai-sdk/otel, Prometheus/Grafana)"]
+
+    Owner -->|"HTTPS + SSE (JWT/Cookie)"| Frontend
+    ExtCollab -->|"HTTPS (Scoped RBAC)"| Frontend
+    Frontend -->|"REST API + SSE"| Backend
+    Backend --> DB
+    Backend --> Cache
+    Backend --> Storage
+    Backend -->|"Start / Signal Workflows"| TemporalCluster
+    TemporalCluster --> DB
+    TemporalCluster --> Storage
+    TemporalCluster -->|"AI SDK 7 in Activities"| LLM
+    TemporalCluster -->|"Multimodal Activities"| MediaAI
+    TemporalCluster -.->|"Heavy ML/OCR/Media"| PythonWorker
+    TemporalCluster -->|"Tool Gateway & Approval Signal"| SearchWeb
+    TemporalCluster -->|"Approval-Gated Adapters"| Comms
+    TemporalCluster -->|"Ephemeral Sandbox"| DevTools
+    TemporalCluster -->|"External APIs"| MapsLogistics
+    Backend -->|"Pre-Ingestion Scan"| MalwareScan
+    Backend -->|"Logs & Traces"| Observability
+    TemporalCluster -->|"Workflow & AI Telemetry"| Observability

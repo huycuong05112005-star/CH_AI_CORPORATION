@@ -1,0 +1,43 @@
+flowchart TD
+    HumanOwner["Human Owner / Super Admin\n(Ultimate Authority & Approval Gate)"]
+
+    subgraph ExecFloor["Floor 10: Executive Management Layer"]
+        CEO["AI CEO\n(Requirement Analysis, Plan, Cross-Dept Coordination)"]
+        COO["AI COO\n(Schedule, SLA, Bottlenecks, Dept Operations)"]
+        CTO["AI CTO\n(Technical Architecture, Code & Security Oversight)"]
+        QC["Quality Control Gate\n(Deliverable Verification & Acceptance Scoring)"]
+    end
+
+    HumanOwner -->|"Business Goal & Policy"| CEO
+    HumanOwner <-->|"Critical Approvals"| ExecFloor
+
+    CEO --> COO
+    CEO --> CTO
+    ExecFloor --> QC
+
+    subgraph Depts["8 Initial Configurable Business Departments (Floors 1-8)"]
+        D1["Floor 8: Creative & Media\n(Manager + Image/Video/Brand/Audio Agents)"]
+        D2["Floor 7: Marketing\n(Manager + Research/SEO/Content/Social/Ads/Analyst)"]
+        D3["Floor 6: Software & IT\n(Manager + Architect/FE/BE/DB/QA/DevOps/Sec)"]
+        D4["Floor 5: Education\n(Manager + Curriculum/Teacher/TA/Assessment)"]
+        D5["Floor 4: Logistics\n(Manager + Route/Inventory/Demand/Ops Analyst)"]
+        D6["Floor 3: Business & Admin\n(Manager + Finance/HR/Admin/Strategy)"]
+        D7["Floor 2: Research & Data\n(Manager + Research/DataEng/Analyst/Viz/BI)"]
+        D8["Floor 1: Customer Service\n(Manager + Support/Feedback/Classification)"]
+    end
+
+    subgraph InfraZone["Basement B1: Infrastructure & Knowledge Zone (Visual Representation)"]
+        AIHub["AI Gateway & Model Pool"]
+        KnowledgeVault["4-Scope Knowledge & Vector Store"]
+        SandboxZone["Isolated Sandbox & Tool Adapters"]
+    end
+
+    ExecFloor --> D1
+    ExecFloor --> D2
+    ExecFloor --> D3
+    ExecFloor --> D4
+    ExecFloor --> D5
+    ExecFloor --> D6
+    ExecFloor --> D7
+    ExecFloor --> D8
+    Depts -.->|"Authorized Scoped Access"| InfraZone

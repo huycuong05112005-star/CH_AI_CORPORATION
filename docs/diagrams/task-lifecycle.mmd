@@ -1,0 +1,42 @@
+stateDiagram-v2
+    [*] --> DRAFT: User saves draft
+    [*] --> PENDING: User submits request
+    DRAFT --> PENDING: User submits draft
+    DRAFT --> CANCELLED: User discards draft
+
+    PENDING --> PLANNING: Orchestrator picks up task
+    PENDING --> CANCELLED: User cancels before planning
+
+    PLANNING --> WAITING_FOR_APPROVAL: Plan requires human approval
+    PLANNING --> QUEUED: Plan approved / auto-approved
+    PLANNING --> FAILED: Planning error / invalid input
+    PLANNING --> CANCELLED: User cancels
+
+    WAITING_FOR_APPROVAL --> QUEUED: Human approves
+    WAITING_FOR_APPROVAL --> REQUIRES_REVISION: Human requests changes
+    WAITING_FOR_APPROVAL --> CANCELLED: Human rejects / cancels
+    WAITING_FOR_APPROVAL --> FAILED: Approval expired
+
+    QUEUED --> RUNNING: Worker acquires execution slot
+    QUEUED --> PAUSED: User / COO pauses queue
+    QUEUED --> CANCELLED: User cancels
+
+    RUNNING --> WAITING_FOR_APPROVAL: Sensitive tool/step hits approval gate
+    RUNNING --> PAUSED: User pauses execution
+    RUNNING --> COMPLETED: QC passes all acceptance criteria
+    RUNNING --> REQUIRES_REVISION: QC rejects output (within retry limit)
+    RUNNING --> FAILED: Error / timeout / budget exceeded / retries exhausted
+    RUNNING --> CANCELLED: User cancels running task
+
+    PAUSED --> QUEUED: User resumes task
+    PAUSED --> CANCELLED: User cancels paused task
+
+    REQUIRES_REVISION --> PLANNING: Re-plan requested
+    REQUIRES_REVISION --> QUEUED: Re-run with revision feedback
+    REQUIRES_REVISION --> CANCELLED: User cancels revision
+
+    FAILED --> QUEUED: Authorized manual retry
+    FAILED --> CANCELLED: User closes failed task
+
+    COMPLETED --> [*]
+    CANCELLED --> [*]

@@ -1,0 +1,36 @@
+flowchart TB
+    Request["Incoming Request\n(Human User or AI Agent Execution Context)"]
+
+    subgraph AuthN["1. Authentication & Principal Resolution"]
+        JWT["JWT / Session Verification\n(UserId, OrganizationId, RoleIds)"]
+        AgentCtx["Agent Execution Principal\n(AgentId, DelegatingUserId, TaskId, DeptId)"]
+    end
+
+    subgraph RBAC["2. Role-Based Access Control (RBAC)"]
+        RoleCheck["Check Role Permissions\n(e.g., TASK_CREATE, AGENT_EDIT, APPROVAL_RESOLVE)"]
+    end
+
+    subgraph ABAC["3. Attribute-Based Scope & Policy Evaluation (ABAC)"]
+        OrgScope["Tenant/Org Boundary\n(resource.organizationId == principal.organizationId)"]
+        DeptScope["Department Scope\n(DeptManager/Employee/Agent limited to assigned Dept unless Cross-Dept Exec)"]
+        ProjScope["Project Scope\n(ProjectMember check for private/restricted projects)"]
+        KnowledgeScope["Knowledge Scope Filter\n(USER / PROJECT / DEPARTMENT / ENTERPRISE)"]
+        ToolScope["Tool & Risk Policy\n(AgentTool allowlist + Max Budget + Rate Limit)"]
+    end
+
+    subgraph HumanGate["4. Human-in-the-Loop Risk Gate"]
+        RiskEval{"Risk Level\nHIGH or CRITICAL?"}
+        ApprovalReq["Block Execution -> Create Approval Record\n(Requires Authorized Human Sign-Off)"]
+    end
+
+    Allow["Permit Action & Write Immutable AuditLog"]
+    Deny["Deny (403 Forbidden) & Log Security Event"]
+
+    Request --> AuthN
+    AuthN --> RBAC
+    RBAC -->|"Missing Permission"| Deny
+    RBAC -->|"Has Permission"| ABAC
+    ABAC -->|"Scope Violation"| Deny
+    ABAC -->|"Scope Valid"| HumanGate
+    RiskEval -->|"Yes & Unapproved"| ApprovalReq
+    RiskEval -->|"No or Approved"| Allow

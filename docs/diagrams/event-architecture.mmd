@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph DomainTxn["1. PostgreSQL 18 ACID Transaction (Drizzle ORM)"]
+        Service["NestJS Module Service\n(Task / Approval / Department / Workforce)"]
+        OutboxTable[("outbox_events Table\n(id UUIDv7 cursor, aggregate_id,\naggregate_version, correlation_id, payload)")]
+        Service -->|"Same DB Txn"| OutboxTable
+    end
+
+    subgraph Relay["2. Outbox Relay & Ephemeral Pub/Sub"]
+        Poller["Outbox Relay (notifications module)\n(Marks published, writes ActivityEvent)"]
+        ValkeyPub["Valkey 9 Pub/Sub (Ephemeral)\n(org:{orgId}:events)"]
+        AuditPersist["ActivityEvent & AuditLog Writer"]
+    end
+
+    OutboxTable -->|"Publish"| Poller
+    Poller --> ValkeyPub
+    Poller --> AuditPersist
+
+    subgraph Delivery["3. Real-Time Client Delivery (SSE Primary)"]
+        SseBroker["NestJS SSE Controller\n(GET /api/v1/events/stream — Auth & Scoped)"]
+        ClientSync["React Event Sync Client\n(Deduplicate by eventId & aggregateVersion)"]
+        Reconnect["Reconnect & Catch-Up API\n(GET /api/v1/events/since?cursor=...)"]
+    end
+
+    ValkeyPub --> SseBroker
+    SseBroker -->|"Push SSE Event"| ClientSync
+    ClientSync -.->|"On Disconnect / Last-Event-ID Gap"| Reconnect
+
+    subgraph DualUI["4. Synchronized Dual-Mode UI (apps/web)"]
+        HQ3D["Mode A: Virtual HQ\n(Update Dept Status, Counters, Inspector)"]
+        Workspace["Mode B: Enterprise Workspace\n(Invalidate TanStack Query, Update UI)"]
+    end
+
+    ClientSync --> HQ3D
+    ClientSync --> Workspace

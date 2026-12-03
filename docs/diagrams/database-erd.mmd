@@ -1,0 +1,52 @@
+erDiagram
+    ORGANIZATION ||--o{ USER : has
+    ORGANIZATION ||--o{ DEPARTMENT : contains
+    ORGANIZATION ||--o{ PROJECT : owns
+    ORGANIZATION ||--o{ MODEL_PROVIDER : configures
+    ORGANIZATION ||--o{ TOOL_DEFINITION : registers
+    ORGANIZATION ||--o{ AUDIT_LOG : records
+
+    USER ||--o{ USER_SESSION : maintains
+    USER ||--o{ USER_ROLE_ASSIGNMENT : holds
+    ROLE ||--o{ USER_ROLE_ASSIGNMENT : assigned_to
+    ROLE ||--o{ ROLE_PERMISSION : grants
+    PERMISSION ||--o{ ROLE_PERMISSION : included_in
+    USER ||--|| USER_PREFERENCE : has
+
+    DEPARTMENT ||--o{ DEPARTMENT_MEMBER : includes
+    USER ||--o{ DEPARTMENT_MEMBER : belongs_to
+    DEPARTMENT ||--o{ AGENT_PROFILE : houses
+    DEPARTMENT ||--o{ KNOWLEDGE_COLLECTION : owns
+
+    AGENT_PROFILE ||--o{ AGENT_VERSION : versions
+    AGENT_PROFILE }o--o| MODEL_CONFIGURATION : uses
+    MODEL_PROVIDER ||--o{ MODEL_CONFIGURATION : provides
+    AGENT_PROFILE ||--o{ AGENT_TOOL : permitted
+    TOOL_DEFINITION ||--o{ AGENT_TOOL : granted_to
+    AGENT_PROFILE ||--o{ AGENT_KNOWLEDGE_ACCESS : scoped_to
+    KNOWLEDGE_COLLECTION ||--o{ AGENT_KNOWLEDGE_ACCESS : accessed_by
+
+    TOOL_DEFINITION ||--o{ TOOL_CONNECTION : instantiated_as
+    TOOL_CONNECTION }o--o| INTEGRATION_CREDENTIAL : secures
+
+    PROJECT ||--o{ PROJECT_MEMBER : has
+    USER ||--o{ PROJECT_MEMBER : participates
+    PROJECT ||--o{ TASK : groups
+    PROJECT ||--o{ KNOWLEDGE_COLLECTION : scopes
+
+    TASK ||--o{ TASK : parent_of
+    TASK ||--o{ TASK_DEPENDENCY : depends_on
+    TASK ||--o{ TASK_ASSIGNMENT : assigned_to
+    TASK ||--o{ APPROVAL : requires
+    TASK ||--o{ DELIVERABLE : produces
+    TASK ||--o{ USAGE_RECORD : meters
+    TASK ||--o{ COST_RECORD : bills
+
+    WORKFLOW ||--o{ TASK : templates
+    DELIVERABLE }o--|| FILE_ASSET : stores
+    KNOWLEDGE_COLLECTION ||--o{ KNOWLEDGE_DOCUMENT : contains
+    KNOWLEDGE_DOCUMENT ||--o{ DOCUMENT_CHUNK : splits_into
+    KNOWLEDGE_DOCUMENT }o--|| FILE_ASSET : backed_by
+
+    USER ||--o{ NOTIFICATION : receives
+    ORGANIZATION ||--o{ ACTIVITY_EVENT : streams

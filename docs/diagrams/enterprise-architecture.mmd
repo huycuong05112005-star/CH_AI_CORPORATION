@@ -1,0 +1,72 @@
+flowchart TB
+    subgraph ClientLayer["apps/web (React 19.3 + Vite 8 + TypeScript 6)"]
+        SharedState["URL (Router 7) + TanStack Query + Zustand + RHF/Zod + SSE Client"]
+        ModeA["Mode A: Virtual Headquarters\n(Lazy-Loaded Three.js / R3F v9 + 2D Fallback)"]
+        ModeB["Mode B: Enterprise Workspace\n(shadcn/ui + Tailwind CSS 4)"]
+        ModeA <--> SharedState
+        ModeB <--> SharedState
+    end
+
+    subgraph EdgeLayer["apps/server API Process (NestJS 12 NodeAdapter on Node 24 LTS)"]
+        RestAPI["REST Controllers (/api/v1/*) + OpenAPI + Zod"]
+        SseGateway["NestJS SSE Stream (/api/v1/events/stream)"]
+    end
+
+    SharedState -->|"HTTPS JSON"| RestAPI
+    SharedState <--|"SSE (Catch-Up via /events/since)"| SseGateway
+
+    subgraph ModularMonolith["NestJS 12 Modular Monolith (15 Core Modules + Preferences)"]
+        direction TB
+        subgraph CoreModules["Core Business Modules"]
+            MAuth["identity-access & preferences\n(Argon2id, Rotating Refresh, RBAC/ABAC)"]
+            MOrg["organization & departments\n(Org Config, 8+ Depts, Floors)"]
+            MWorkforce["workforce\n(Agent Profiles & Versions)"]
+            MTask["projects & tasks\n(Projects, Tasks, Deliverables)"]
+            MApproval["approvals\n(Risk Gates & Temporal Signals)"]
+        end
+
+        subgraph ExecutionModules["Workflow, AI Runtime & Storage Modules (Phase 2+)"]
+            MWorkflow["workflows\n(Temporal Client & Definitions)"]
+            MAIRuntime["ai-runtime\n(Vercel AI SDK 7, Router, Guards, QC)"]
+            MKnowledge["knowledge\n(4-Scope RAG, pgvector 0.8)"]
+            MFiles["files\n(ObjectStoragePort: Local FS / S3)"]
+            MInteg["integrations\n(Tool Registry & Adapters)"]
+        end
+
+        subgraph PlatformModules["Governance & Event Modules"]
+            MUsage["usage-billing\n(Token/Cost Metering, Budgets)"]
+            MAudit["audit\n(Append-Only AuditLog & Feed)"]
+            MNotif["notifications\n(Outbox Relay -> Valkey Pub/Sub -> SSE)"]
+        end
+    end
+
+    RestAPI --> CoreModules
+    RestAPI --> ExecutionModules
+    RestAPI --> PlatformModules
+    CoreModules --> MNotif
+    ExecutionModules --> MNotif
+    MNotif --> SseGateway
+
+    subgraph WorkerProcess["apps/server Temporal Worker Process (Phase 2 — Shared Business Logic)"]
+        TWorkflows["workflows/ (Deterministic Temporal Workflows)"]
+        TActivities["activities/ (AI SDK 7, Drizzle DB, ObjectStoragePort)"]
+        TWorkflows --> TActivities
+    end
+
+    MWorkflow -->|"Start / Signal"| WorkerProcess
+    TActivities --> MAIRuntime
+    TActivities --> MKnowledge
+    TActivities --> MUsage
+
+    subgraph InfraLayer["Data, Cache, Storage & Specialized Processing"]
+        PG[("PostgreSQL 18 + pgvector 0.8\n(ch_ai_corp + Separate Temporal DB)")]
+        Valkey[("Valkey 9\n(Cache & Ephemeral Pub/Sub)")]
+        ObjStore[("ObjectStoragePort\n(Local FS Dev / S3 Prod)")]
+        PyWorker["workers/python (Python 3.14 — Phase 4)\n(ML, CV, OCR, Data Science, Media)"]
+    end
+
+    ModularMonolith --> PG
+    ModularMonolith --> Valkey
+    ModularMonolith --> ObjStore
+    WorkerProcess --> PG
+    TActivities -.->|"Specialized Workloads"| PyWorker
