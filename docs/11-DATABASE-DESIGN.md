@@ -32,7 +32,8 @@ Xem sơ đồ ERD tổng thể tại [database-erd.mmd](./diagrams/database-erd.
 |---|---|---|
 | **Phase 1.1** | Foundation only (`pgvector` extension enabled, health/migration verification) | Không tạo sớm bảng nghiệp vụ ở Phase 1.1. |
 | **Phase 1.2** | `organizations`, `users`, `user_sessions`, `roles`, `permissions`, `role_permissions`, `user_role_assignments`, `user_preferences`, `departments`, `department_members`, `agent_profiles`, `agent_versions`, `audit_logs` | Các thực thể thật phục vụ Auth, Org, 8 Phòng ban, AI Workforce Registry tĩnh & Audit. |
-| **Phase 1.3–1.5** | `projects`, `project_members`, `tasks`, `task_dependencies`, `task_assignments`, `file_assets`, `activity_events`, `notifications`, `outbox_events` | Phục vụ Workspace, Project/Task CRUD, Local Storage metadata & Realtime Outbox/SSE. |
+| **Phase 1.3** | `projects`, `project_members`, `tasks`, `task_comments`, `activity_events`, `notifications`, `file_assets`, `project_file_links`, `task_file_links` | Đã triển khai qua migration `0002_phase_1_3_enterprise_workspace.sql` (`DEFAULT uuidv7()`). (`task_dependencies` lùi sang Phase 2 cùng Workflow DAG; `av_scan_status = 'NOT_INTEGRATED'`). |
+| **Phase 1.4–1.5** | `outbox_events` (cùng hạ tầng SSE catch-up) | Mở rộng đồng bộ Realtime Outbox/SSE cho Dual-Mode Virtual HQ & Enterprise Workspace. |
 | **Phase 2+** | `model_providers`, `model_configurations`, `tool_definitions`, `tool_connections`, `integration_credential_references`, `agent_tools`, `agent_knowledge_access`, `workflows`, `approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks`, `usage_records`, `cost_records` | Gắn kết Temporal (`temporal_workflow_id`), Vercel AI SDK 7, RAG `pgvector`, Approvals & Metering. |
 
 ---
@@ -53,11 +54,11 @@ Xem sơ đồ ERD tổng thể tại [database-erd.mmd](./diagrams/database-erd.
 - **`agent_versions`**: `id (UUID PK DEFAULT uuidv7())`, `agent_id (FK agent_profiles)`, `version_number (INT)`, `snapshot_config (JSONB)`, `change_reason`, `created_by (FK users)`, `created_at`. *Unique:* `(agent_id, version_number)`.
 
 ### 3.3 Dự án, Tác vụ, Tệp & Sự kiện (Phase 1.3–2)
-- **`projects` & `project_members`**: Quản lý dự án (`organization_id`, `code`, `name`, `owner_user_id`, `status`, `visibility`).
-- **`tasks`**: `id (PK)`, `organization_id (FK)`, `project_id (FK nullable)`, `parent_task_id (FK self nullable)`, `root_task_id (FK self nullable)`, `department_id (FK nullable)`, `created_by_user_id (FK)`, `title`, `user_request`, `priority`, `status (TaskStatus)`, `progress_percent`, `temporal_workflow_id (VARCHAR nullable)`, `correlation_id (UUID)`, `budget_limit_usd`, `actual_cost_usd`, `version`, `created_at`, `updated_at`, `completed_at`.
-- **`task_dependencies` & `task_assignments`**: Phụ thuộc DAG nghiệp vụ và phân công Agent/Human.
-- **`file_assets`**: `id (PK)`, `organization_id (FK)`, `uploaded_by_user_id (FK)`, `original_filename`, `mime_type`, `size_bytes`, `sha256_checksum`, `storage_provider (LOCAL_FS|S3)`, `storage_key`, `scan_status (PENDING|CLEAN|INFECTED|SCAN_FAILED)`, `created_at`, `deleted_at`.
-- **`approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks` (`embedding VECTOR(1536)` + HNSW index), `usage_records`, `cost_records`, `audit_logs`, `activity_events`, `notifications`, `outbox_events`**: Đầy đủ cho Phase 1.5 và Phase 2+.
+- **`projects` & `project_members`**: Quản lý dự án (`organization_id`, `department_id`, `code`, `name`, `owner_user_id`, `manager_user_id nullable`, `status (DRAFT|ACTIVE|ON_HOLD|COMPLETED|ARCHIVED)`, `priority (LOW|NORMAL|HIGH|URGENT)`, `version`).
+- **`tasks` & `task_comments`**: `tasks` gồm `id (PK DEFAULT uuidv7())`, `organization_id (FK)`, `project_id (FK)`, `parent_task_id (FK self nullable)`, `department_id (FK)`, `created_by_user_id (FK)`, `assignee_user_id (FK nullable — human-only ở Phase 1.3)`, `code`, `title`, `description`, `priority (LOW|NORMAL|HIGH|URGENT)`, `status (BACKLOG|TODO|IN_PROGRESS|BLOCKED|IN_REVIEW|DONE|CANCELLED)`, `start_date`, `due_date`, `completed_at`, `version`, `created_at`, `updated_at`, `deleted_at`. `task_comments` lưu trao đổi nghiệp vụ theo tác vụ.
+- **`file_assets`, `project_file_links`, `task_file_links`**: `file_assets` gồm `id (PK DEFAULT uuidv7())`, `organization_id (FK)`, `uploaded_by_user_id (FK)`, `original_filename`, `mime_type`, `size_bytes`, `sha256_checksum`, `storage_provider (LOCAL_FS)`, `storage_key`, `av_scan_status (NOT_INTEGRATED|PENDING|CLEAN|INFECTED|SCAN_FAILED)`, `created_at`, `deleted_at`. Hai bảng link gắn tệp với dự án/tác vụ mà không buộc `project_id`/`task_id` vào nhân `file_assets`.
+- **`activity_events` & `notifications`**: Nhật ký hoạt động tổ chức/phòng ban (không sửa đè) và thông báo riêng tư theo `recipient_user_id` (`read_at`).
+- **`task_dependencies`, `approvals`, `deliverables`, `knowledge_collections`, `knowledge_documents`, `document_chunks` (`embedding VECTOR(1536)` + HNSW index), `usage_records`, `cost_records`, `outbox_events`**: Thuộc Phase 1.5 (outbox) và Phase 2+ (Temporal / AI / RAG).
 
 ---
 

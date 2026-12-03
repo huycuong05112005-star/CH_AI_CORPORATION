@@ -19,8 +19,8 @@ test('Phase 1.2 complete operator flow in real Chromium browser', async ({ page 
   await page.locator('form button[type="submit"]').click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Executive Overview' })).toBeVisible();
-  await expect(page.getByText('8 Active')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Executive Dashboard' })).toBeVisible();
+  await expect(page.getByText('Software & IT')).toBeVisible();
 
   // 3. Organization Settings update + reload persistence (verifies refresh cookie hydration)
   await nav.getByRole('link', { name: 'Organization', exact: true }).click();

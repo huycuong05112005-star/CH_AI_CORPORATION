@@ -94,10 +94,12 @@ export function LoginPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="owner@corp.local"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'login-email-error' : undefined}
                 {...register('email')}
               />
               {errors.email && (
-                <p className="text-xs text-rose-600 dark:text-rose-400">
+                <p id="login-email-error" className="text-xs text-rose-700 dark:text-rose-400">
                   {errors.email.message}
                 </p>
               )}
@@ -112,10 +114,12 @@ export function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'login-password-error' : undefined}
                 {...register('password')}
               />
               {errors.password && (
-                <p className="text-xs text-rose-600 dark:text-rose-400">
+                <p id="login-password-error" className="text-xs text-rose-700 dark:text-rose-400">
                   {errors.password.message}
                 </p>
               )}

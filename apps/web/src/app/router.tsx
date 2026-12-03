@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
+import { ActivityFeedPage } from '../features/activity/ActivityFeedPage.js';
 import { AuditLogsPage } from '../features/audit/AuditLogsPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
 import { ExecutiveDashboardPage } from '../features/dashboard/ExecutiveDashboardPage.js';
@@ -6,7 +7,12 @@ import { DepartmentDetailsPage } from '../features/departments/DepartmentDetails
 import { DepartmentManagementPage } from '../features/departments/DepartmentManagementPage.js';
 import { OrganizationSettingsPage } from '../features/organization/OrganizationSettingsPage.js';
 import { UserPreferencesPage } from '../features/preferences/UserPreferencesPage.js';
+import { CreateProjectPage } from '../features/projects/CreateProjectPage.js';
+import { ProjectDetailPage } from '../features/projects/ProjectDetailPage.js';
+import { ProjectsListPage } from '../features/projects/ProjectsListPage.js';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage.js';
+import { TaskDetailPage } from '../features/tasks/TaskDetailPage.js';
+import { TasksWorkspacePage } from '../features/tasks/TasksWorkspacePage.js';
 import { AgentDetailsPage } from '../features/workforce/AgentDetailsPage.js';
 import { WorkforceRegistryPage } from '../features/workforce/WorkforceRegistryPage.js';
 import { useAuthStore } from '../shared/auth-store.js';
@@ -73,6 +79,30 @@ export const appRouter = createBrowserRouter([
           {
             path: 'workforce/:id',
             element: <AgentDetailsPage />
+          },
+          {
+            path: 'projects',
+            element: <ProjectsListPage />
+          },
+          {
+            path: 'projects/new',
+            element: <CreateProjectPage />
+          },
+          {
+            path: 'projects/:id',
+            element: <ProjectDetailPage />
+          },
+          {
+            path: 'tasks',
+            element: <TasksWorkspacePage />
+          },
+          {
+            path: 'tasks/:id',
+            element: <TaskDetailPage />
+          },
+          {
+            path: 'activity',
+            element: <ActivityFeedPage />
           },
           {
             path: 'audit',

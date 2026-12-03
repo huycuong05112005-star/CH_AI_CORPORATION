@@ -85,6 +85,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         return 'NOT_FOUND';
       case 409:
         return 'CONFLICT';
+      case 413:
+        return 'PAYLOAD_TOO_LARGE';
       case 429:
         return 'TOO_MANY_REQUESTS';
       case 503:

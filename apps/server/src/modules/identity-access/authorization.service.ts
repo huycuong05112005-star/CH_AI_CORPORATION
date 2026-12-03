@@ -64,6 +64,13 @@ export class AuthorizationService {
     };
   }
 
+  isOrgAdmin(principal: AuthenticatedPrincipal): boolean {
+    return (
+      principal.roles.includes('COMPANY_OWNER') ||
+      principal.roles.includes('ORGANIZATION_ADMIN')
+    );
+  }
+
   hasPermissions(principal: AuthenticatedPrincipal, required: string[]): boolean {
     if (principal.roles.includes('COMPANY_OWNER')) {
       return true;

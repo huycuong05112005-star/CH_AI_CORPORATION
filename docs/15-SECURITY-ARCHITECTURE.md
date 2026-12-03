@@ -20,9 +20,12 @@
 ## 2. Phân Quyền RBAC + ABAC Thực Dụng
 
 - **Vai trò khởi tạo (Phase 1.2):** `COMPANY_OWNER` (quyền tối cao), `ORGANIZATION_ADMIN`, `DEPARTMENT_MANAGER`, `EMPLOYEE`, `VIEWER` (và mở rộng `PROJECT_MANAGER`, `EXTERNAL_COLLABORATOR` khi kích hoạt dự án/cộng tác ngoài ở Phase 1.3–5).
-- **Quyền tường minh (Explicit Permissions):** `organization:read/update`, `users:read/create/update/deactivate`, `departments:read/create/update/manage`, `workforce:read/create/update/activate/deactivate`, `audit:read`, cùng các quyền `projects:*`, `tasks:*`, `approvals:*`, `knowledge:*`, `files:*`.
+- **Quyền tường minh (Explicit Permissions):**
+  - **Phase 1.2:** `organization:read/update`, `users:read/create/update/deactivate`, `departments:read/create/update/manage`, `workforce:read/create/update/activate/deactivate`, `audit:read`.
+  - **Phase 1.3:** `projects:read/create/update/archive/members:manage`, `tasks:read/create/update/assign/comment/cancel`, `activity:read`, `files:read/upload/delete` (mở rộng `approvals:*`, `knowledge:*` từ Phase 2).
 - **Authorization Service tập trung (Backend-First):** Mọi API phải kiểm tra quyền tại NestJS Guard/Service; không tin vào ẩn/hiện route trên Frontend. Chỉ dùng **ABAC** cho các ràng buộc cần thuộc tính tài nguyên (`organizationId` isolation, `departmentId` scope của `DEPARTMENT_MANAGER`, `projectId` membership).
-- **Tách biệt AI Agent:** `AIAgent` không có tài khoản đăng nhập người dùng, không tự nâng quyền và không bao giờ vượt qua quyết định phê duyệt của con người.
+- **Tách biệt AI Agent & Ràng buộc Phân Công Phase 1.3:** `AIAgent` không có tài khoản đăng nhập người dùng, không tự nâng quyền và không bao giờ vượt qua quyết định phê duyệt của con người. Trong Phase 1.3, `project_members` và `tasks` chỉ cho phép phân công cho người dùng thật (`users` thuộc cùng `organizationId` ở trạng thái `ACTIVE`), từ chối UUID thuộc `agent_profiles` với HTTP `400` (`AI_AGENT_ASSIGNMENT_NOT_ALLOWED`) để không giả lập AI execution trước Phase 2.
+- **Thông báo riêng tư (`notifications`):** Mọi truy vấn và thao tác đánh dấu đã đọc bắt buộc lọc theo `organizationId` và `recipient_user_id = currentUser.id`; không lộ thông báo của người dùng khác.
 
 ---
 
@@ -30,5 +33,5 @@
 
 - **Human Approval Gate (Phase 2):** Hành động `HIGH`/`CRITICAL` (gửi email ngoài, đăng mạng xã hội, chi tiêu, xóa dữ liệu quan trọng, deploy code) bị `Permission Guard` chặn, tạo bản ghi `approvals` và đặt **Temporal Workflow** vào trạng thái chờ Signal bền vững cho tới khi con người phê duyệt.
 - **Secrets Management:** Mã hóa thông tin kết nối tích hợp bằng AES-256-GCM; biến môi trường backend được validate bằng Zod (fail-fast khi thiếu cấu hình); tuyệt đối không lộ secret qua `VITE_*` hay ghi vào `audit_logs`.
-- **Object Storage Security:** `ObjectStoragePort` kiểm tra path traversal, giới hạn dung lượng, kiểm tra MIME/magic bytes, dùng signed URL ngắn hạn ở production; không mở public bucket.
+- **Object Storage Security:** `ObjectStoragePort` kiểm tra path traversal, giới hạn dung lượng, kiểm tra MIME/magic bytes, chặn các tệp thực thi nguy hiểm (PE/ELF/Mach-O/script), và kiểm tra UTF-8 cho tệp text. Ở Phase 1.3 cột `av_scan_status` ghi nhận rõ `NOT_INTEGRATED` (chưa giả lập Antivirus engine); signed URL ngắn hạn ở production không mở public bucket.
 - **Isolated Execution & Audit:** Code execution (Phase 4) chạy trong rootless ephemeral container hoặc `workers/python` cô lập mạng; `audit_logs` thiết kế append-only.

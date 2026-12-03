@@ -15,6 +15,13 @@
       "when": 1796265669463,
       "tag": "0001_phase_1_2_core_org_auth_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796268055804,
+      "tag": "0002_phase_1_3_enterprise_workspace",
+      "breakpoints": true
     }
   ]
 }

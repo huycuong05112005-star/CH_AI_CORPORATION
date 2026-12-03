@@ -108,7 +108,11 @@ async function rawRequest<T>(
 ): Promise<EnvelopeSuccess<T>> {
   const url = `${APP_CONFIG.apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   const headers = new Headers(init?.headers ?? {});
-  if (!headers.has('Content-Type') && init?.body !== undefined) {
+  if (
+    !headers.has('Content-Type') &&
+    init?.body !== undefined &&
+    !(init.body instanceof FormData)
+  ) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -137,7 +141,11 @@ async function rawRequest<T>(
     const refreshed = await refreshAuthSession();
     if (refreshed?.accessToken) {
       const retryHeaders = new Headers(init?.headers ?? {});
-      if (!retryHeaders.has('Content-Type') && init?.body !== undefined) {
+      if (
+        !retryHeaders.has('Content-Type') &&
+        init?.body !== undefined &&
+        !(init.body instanceof FormData)
+      ) {
         retryHeaders.set('Content-Type', 'application/json');
       }
       retryHeaders.set('Authorization', `Bearer ${refreshed.accessToken}`);
@@ -218,4 +226,36 @@ export function getApiErrorMessage(error: unknown, fallback = 'Operation failed'
     return error.message || fallback;
   }
   return fallback;
+}
+
+export async function apiUploadFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append('file', file);
+  const envelope = await rawRequest<T>(path, { method: 'POST', body: form }, true);
+  return envelope.data;
+}
+
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const url = `${APP_CONFIG.apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  const makeRequest = async (token: string | null) => {
+    const headers = new Headers();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const csrf = getCookieValue(CSRF_COOKIE_NAME);
+    if (csrf) headers.set('X-CSRF-Token', csrf);
+    return fetch(url, { credentials: 'include', headers });
+  };
+
+  let response = await makeRequest(useAuthStore.getState().accessToken);
+  if (response.status === 401) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed?.accessToken) {
+      response = await makeRequest(refreshed.accessToken);
+    }
+  }
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ProblemDetails | null;
+    throw new ApiClientError(response.status, payload ?? undefined);
+  }
+  return response.blob();
 }

@@ -6,11 +6,17 @@ import { DatabaseModule } from '../infrastructure/database/database.module.js';
 import { StorageModule } from '../infrastructure/storage/storage.module.js';
 import { ValkeyModule } from '../infrastructure/valkey/valkey.module.js';
 import { AuditModule } from '../modules/audit/audit.module.js';
+import { ActivityModule } from '../modules/activity/activity.module.js';
+import { DashboardModule } from '../modules/dashboard/dashboard.module.js';
 import { DepartmentsModule } from '../modules/departments/departments.module.js';
+import { FilesModule } from '../modules/files/files.module.js';
 import { HealthModule } from '../modules/health/health.module.js';
 import { IdentityAccessModule } from '../modules/identity-access/identity-access.module.js';
+import { NotificationsModule } from '../modules/notifications/notifications.module.js';
 import { OrganizationModule } from '../modules/organization/organization.module.js';
 import { PreferencesModule } from '../modules/preferences/preferences.module.js';
+import { ProjectsModule } from '../modules/projects/projects.module.js';
+import { TasksModule } from '../modules/tasks/tasks.module.js';
 import { WorkforceModule } from '../modules/workforce/workforce.module.js';
 import { CorrelationIdMiddleware } from '../shared/http/correlation-id.middleware.js';
 import { ProblemDetailsFilter } from '../shared/http/problem-details.filter.js';
@@ -37,11 +43,17 @@ export class EnvModule {}
     ValkeyModule,
     StorageModule,
     AuditModule,
+    ActivityModule,
+    NotificationsModule,
+    FilesModule,
     IdentityAccessModule,
     PreferencesModule,
     OrganizationModule,
     DepartmentsModule,
     WorkforceModule,
+    ProjectsModule,
+    TasksModule,
+    DashboardModule,
     HealthModule
   ],
   providers: [

@@ -1,13 +1,14 @@
 import type { UserPreferenceDto } from '@ch/contracts';
-import { Badge, Button, cn } from '@ch/ui';
+import { Badge, Button, cn, Input } from '@ch/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
-  Bell,
   Briefcase,
   Building,
   Building2,
+  CheckSquare,
   Cpu,
+  History,
   Layers,
   LayoutDashboard,
   LogIn,
@@ -16,14 +17,16 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
   UserCircle2,
   X
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { NotificationBell } from '../features/notifications/NotificationBell.js';
 import { APP_CONFIG, apiFetch, hydrateAuthSession } from '../shared/api-client.js';
 import { useAuthStore } from '../shared/auth-store.js';
 import { useUiStore, type ThemePreference } from '../shared/ui-store.js';
@@ -38,13 +41,15 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Executive Dashboard', to: '/', icon: LayoutDashboard, available: true },
-  { label: 'Organization', to: '/organization', icon: Building, available: true },
+  { label: 'Projects', to: '/projects', icon: Briefcase, available: true },
+  { label: 'Tasks', to: '/tasks', icon: CheckSquare, available: true },
   { label: 'Departments', to: '/departments', icon: Layers, available: true },
   { label: 'AI Workforce', to: '/workforce', icon: Cpu, available: true },
+  { label: 'Activity', to: '/activity', icon: History, available: true },
+  { label: 'Organization', to: '/organization', icon: Building, available: true },
   { label: 'Security & Audit', to: '/audit', icon: ShieldCheck, available: true },
   { label: 'Preferences', to: '/preferences', icon: SlidersHorizontal, available: true },
   { label: 'System Status', to: '/system-status', icon: Activity, available: true },
-  { label: 'Tasks & Projects', to: '/tasks', icon: Briefcase, available: false, phaseLabel: 'Phase 1.3' },
   { label: 'Virtual HQ (3D)', to: '/hq', icon: Building2, available: false, phaseLabel: 'Phase 1.4' }
 ];
 
@@ -71,6 +76,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { status: authStatus, user, clearSession } = useAuthStore();
+  const [globalSearch, setGlobalSearch] = useState('');
   const {
     theme,
     setTheme,
@@ -141,8 +147,25 @@ export function AppShell() {
     }
   };
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside
         className={cn(
@@ -229,8 +252,14 @@ export function AppShell() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div
+          className="fixed inset-0 z-50 flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+        >
           <div
+            aria-hidden="true"
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -247,7 +276,7 @@ export function AppShell() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <nav className="space-y-1">
+            <nav className="space-y-1" aria-label="Mobile Navigation">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -311,44 +340,57 @@ export function AppShell() {
             </Button>
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">Enterprise Workspace</span>
-              <Badge variant="secondary">Phase 1.2</Badge>
+              <Badge variant="secondary">Phase 1.3</Badge>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {authStatus === 'authenticated' && (
+              <form
+                onSubmit={(e: FormEvent) => {
+                  e.preventDefault();
+                  const term = globalSearch.trim();
+                  if (term) {
+                    void navigate(`/tasks?q=${encodeURIComponent(term)}`);
+                  }
+                }}
+                className="relative hidden lg:block"
+              >
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  aria-label="Global workspace search"
+                  placeholder="Search tasks..."
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  className="h-8 w-44 pl-8 text-xs"
+                />
+              </form>
+            )}
+
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleThemeCycle}
-              aria-label={`Switch theme (current: ${theme})`}
+              aria-label={`Switch theme: ${theme}`}
             >
               {theme === 'dark' ? (
-                <Moon className="h-4 w-4" />
+                <Moon className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Sun className="h-4 w-4" />
+                <Sun className="h-4 w-4" aria-hidden="true" />
               )}
               <span className="hidden capitalize sm:inline">{theme}</span>
             </Button>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled
-              title="Notifications available in Phase 1.5"
-              aria-label="Notifications (coming soon)"
-            >
-              <Bell className="h-4 w-4" />
-            </Button>
+            <NotificationBell />
 
             {authStatus === 'authenticated' && user ? (
               <div className="flex items-center gap-2">
                 <Link
                   to="/preferences"
-                  className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent sm:flex"
+                  className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex"
                 >
-                  <UserCircle2 className="h-4 w-4" />
+                  <UserCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span className="max-w-[140px] truncate font-medium">
                     {user.fullName}
                   </span>
@@ -357,16 +399,17 @@ export function AppShell() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  aria-label="Sign out"
                   onClick={() => void handleLogout()}
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Sign Out</span>
                 </Button>
               </div>
             ) : (
               <Link to="/login">
-                <Button type="button" variant="default" size="sm">
-                  <LogIn className="h-4 w-4" />
+                <Button type="button" variant="default" size="sm" aria-label="Sign in">
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Sign In</span>
                 </Button>
               </Link>
@@ -374,7 +417,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 focus:outline-none md:p-6">
           <Outlet />
         </main>
       </div>
