@@ -119,10 +119,12 @@ export function CreateProjectPage() {
                 <Input
                   id="proj-code"
                   placeholder="PRJ_Q4_OPS"
+                  aria-invalid={Boolean(errors.code)}
+                  aria-describedby={errors.code ? 'proj-code-error' : undefined}
                   {...register('code')}
                 />
                 {errors.code && (
-                  <p className="text-xs text-rose-600">{errors.code.message}</p>
+                  <p id="proj-code-error" className="text-xs text-rose-700 dark:text-rose-400">{errors.code.message}</p>
                 )}
               </div>
 
@@ -132,7 +134,9 @@ export function CreateProjectPage() {
                 </label>
                 <select
                   id="proj-dept"
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  aria-invalid={Boolean(errors.departmentId)}
+                  aria-describedby={errors.departmentId ? 'proj-dept-error' : undefined}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   {...register('departmentId')}
                 >
                   <option value="">Select a department...</option>
@@ -143,7 +147,7 @@ export function CreateProjectPage() {
                   ))}
                 </select>
                 {errors.departmentId && (
-                  <p className="text-xs text-rose-600">{errors.departmentId.message}</p>
+                  <p id="proj-dept-error" className="text-xs text-rose-700 dark:text-rose-400">{errors.departmentId.message}</p>
                 )}
               </div>
             </div>
@@ -155,10 +159,12 @@ export function CreateProjectPage() {
               <Input
                 id="proj-name"
                 placeholder="Enterprise Operations Rollout"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'proj-name-error' : undefined}
                 {...register('name')}
               />
               {errors.name && (
-                <p className="text-xs text-rose-600">{errors.name.message}</p>
+                <p id="proj-name-error" className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>
               )}
             </div>
 

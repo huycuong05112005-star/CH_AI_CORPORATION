@@ -234,7 +234,10 @@ export function TaskDetailPage() {
             <h1 className="mt-1 text-xl font-semibold tracking-tight">{task.title}</h1>
             <p className="text-xs text-muted-foreground">
               Project:{' '}
-              <Link to={`/projects/${task.projectId}`} className="text-primary hover:underline">
+              <Link
+                to={`/projects/${task.projectId}`}
+                className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+              >
                 {task.projectName ?? task.projectCode}
               </Link>{' '}
               · Department: {task.departmentName}
@@ -242,7 +245,10 @@ export function TaskDetailPage() {
                 <>
                   {' '}
                   ·{' '}
-                  <Link to={`/tasks/${task.parentTaskId}`} className="text-primary hover:underline">
+                  <Link
+                    to={`/tasks/${task.parentTaskId}`}
+                    className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                  >
                     View Parent Task
                   </Link>
                 </>
@@ -320,7 +326,7 @@ export function TaskDetailPage() {
                     id="task-desc-input"
                     rows={3}
                     disabled={!canUpdate}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                   />
@@ -335,7 +341,7 @@ export function TaskDetailPage() {
                       disabled={!canUpdate}
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     >
                       <option value="LOW">LOW</option>
                       <option value="NORMAL">NORMAL</option>
@@ -352,7 +358,7 @@ export function TaskDetailPage() {
                       disabled={!canUpdate || !canAssign}
                       value={assigneeUserId}
                       onChange={(e) => setAssigneeUserId(e.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     >
                       <option value="">Unassigned</option>
                       {usersQuery.data
@@ -486,7 +492,7 @@ export function TaskDetailPage() {
                     aria-label="Task comment content"
                     rows={2}
                     placeholder="Share an update with the team..."
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                   />
@@ -519,7 +525,7 @@ export function TaskDetailPage() {
                               aria-label="Delete comment"
                               onClick={() => deleteCommentMutation.mutate(comment.id)}
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                              <Trash2 className="h-3.5 w-3.5 text-rose-700 dark:text-rose-400" aria-hidden="true" />
                             </Button>
                           )}
                         </div>

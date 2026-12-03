@@ -2,7 +2,7 @@ import type { NotificationDto } from '@ch/contracts';
 import { Badge, Button, Card } from '@ch/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { apiFetch, apiFetchPaginated } from '../../shared/api-client.js';
 import { useAuthStore } from '../../shared/auth-store.js';
@@ -41,6 +41,17 @@ export function NotificationBell() {
     }
   });
 
+  useEffect(() => {
+    if (!open || authStatus !== 'authenticated') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, authStatus]);
+
   if (authStatus !== 'authenticated') {
     return null;
   }
@@ -66,9 +77,11 @@ export function NotificationBell() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={`Notifications (${unreadCount} unread)`}
       >
-        <Bell className="h-4 w-4" />
+        <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             data-testid="unread-notification-badge"
@@ -111,8 +124,8 @@ export function NotificationBell() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNotificationClick(item)}
-                  className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left text-xs transition-colors hover:bg-accent ${
-                    item.readAt ? 'opacity-70' : 'bg-primary/5'
+                  className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left text-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    item.readAt ? 'bg-muted/25' : 'bg-primary/5'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

@@ -236,6 +236,14 @@ export class ProjectsService {
     const dueDate =
       dto.dueDate !== undefined ? (dto.dueDate ? new Date(dto.dueDate) : null) : undefined;
 
+    const effectiveStart =
+      startDate !== undefined ? startDate : current.startDate ? new Date(current.startDate) : null;
+    const effectiveDue =
+      dueDate !== undefined ? dueDate : current.dueDate ? new Date(current.dueDate) : null;
+    if (effectiveStart && effectiveDue && effectiveDue < effectiveStart) {
+      throw new BadRequestException('Due date cannot be earlier than start date.');
+    }
+
     await this.db.transaction(async (tx) => {
       const updated = await this.repository.updateOptimistic(
         principal.organizationId,

@@ -158,12 +158,12 @@ export function FileAttachmentsPanel({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-rose-600 hover:text-rose-700"
+                    className="text-rose-700 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300"
                     disabled={deleteMutation.isPending}
                     onClick={() => deleteMutation.mutate(asset.id)}
                     aria-label={`Delete ${asset.originalFilename}`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 )}
               </div>

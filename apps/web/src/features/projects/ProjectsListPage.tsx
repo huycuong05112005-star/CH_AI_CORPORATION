@@ -97,7 +97,7 @@ export function ProjectsListPage() {
               setDepartmentId(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">All Departments</option>
             {departmentsQuery.data?.map((d) => (
@@ -114,7 +114,7 @@ export function ProjectsListPage() {
               setStatus(e.target.value as '' | ProjectStatus);
               setPage(1);
             }}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">All Active & Draft</option>
             <option value="DRAFT">DRAFT</option>
@@ -132,7 +132,7 @@ export function ProjectsListPage() {
                 setPriority(e.target.value as '' | ProjectPriority);
                 setPage(1);
               }}
-              className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+              className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All Priorities</option>
               <option value="LOW">LOW</option>
@@ -144,7 +144,7 @@ export function ProjectsListPage() {
               aria-label="Sort projects"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="-updatedAt">Recent</option>
               <option value="dueDate">Due Date</option>

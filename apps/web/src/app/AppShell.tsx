@@ -147,8 +147,25 @@ export function AppShell() {
     }
   };
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside
         className={cn(
@@ -235,8 +252,14 @@ export function AppShell() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div
+          className="fixed inset-0 z-50 flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+        >
           <div
+            aria-hidden="true"
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -253,7 +276,7 @@ export function AppShell() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <nav className="space-y-1">
+            <nav className="space-y-1" aria-label="Mobile Navigation">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -349,12 +372,12 @@ export function AppShell() {
               variant="outline"
               size="sm"
               onClick={handleThemeCycle}
-              aria-label={`Switch theme (current: ${theme})`}
+              aria-label={`Switch theme: ${theme}`}
             >
               {theme === 'dark' ? (
-                <Moon className="h-4 w-4" />
+                <Moon className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Sun className="h-4 w-4" />
+                <Sun className="h-4 w-4" aria-hidden="true" />
               )}
               <span className="hidden capitalize sm:inline">{theme}</span>
             </Button>
@@ -365,9 +388,9 @@ export function AppShell() {
               <div className="flex items-center gap-2">
                 <Link
                   to="/preferences"
-                  className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent sm:flex"
+                  className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex"
                 >
-                  <UserCircle2 className="h-4 w-4" />
+                  <UserCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span className="max-w-[140px] truncate font-medium">
                     {user.fullName}
                   </span>
@@ -376,16 +399,17 @@ export function AppShell() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  aria-label="Sign out"
                   onClick={() => void handleLogout()}
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Sign Out</span>
                 </Button>
               </div>
             ) : (
               <Link to="/login">
-                <Button type="button" variant="default" size="sm">
-                  <LogIn className="h-4 w-4" />
+                <Button type="button" variant="default" size="sm" aria-label="Sign in">
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Sign In</span>
                 </Button>
               </Link>
@@ -393,7 +417,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 focus:outline-none md:p-6">
           <Outlet />
         </main>
       </div>

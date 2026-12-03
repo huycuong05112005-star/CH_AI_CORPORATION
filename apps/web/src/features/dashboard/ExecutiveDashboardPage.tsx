@@ -169,9 +169,9 @@ export function ExecutiveDashboardPage() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between">
               <span>Overdue Tasks</span>
-              <AlertTriangle className="h-4 w-4 text-rose-600" />
+              <AlertTriangle className="h-4 w-4 text-rose-700 dark:text-rose-400" aria-hidden="true" />
             </CardDescription>
-            <CardTitle className="text-2xl text-rose-600">{taskSummary.overdueTasks}</CardTitle>
+            <CardTitle className="text-2xl text-rose-700 dark:text-rose-400">{taskSummary.overdueTasks}</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
             Non-completed tasks past due date
@@ -284,7 +284,7 @@ export function ExecutiveDashboardPage() {
                     {row.projectCount} ({row.activeProjectCount} active)
                   </td>
                   <td className="py-2.5 pr-3">{row.openTasks}</td>
-                  <td className="py-2.5 pr-3 text-rose-600">{row.overdueTasks}</td>
+                  <td className="py-2.5 pr-3 text-rose-700 dark:text-rose-400">{row.overdueTasks}</td>
                   <td className="py-2.5 pr-3">{row.completedTasks}</td>
                   <td className="py-2.5">{row.configuredAgentCount} configured</td>
                 </tr>

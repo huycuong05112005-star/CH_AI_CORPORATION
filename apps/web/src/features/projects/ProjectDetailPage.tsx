@@ -245,7 +245,7 @@ export function ProjectDetailPage() {
               Department:{' '}
               <Link
                 to={`/departments/${project.departmentId}`}
-                className="text-primary hover:underline"
+                className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
               >
                 {project.departmentName ?? project.departmentCode}
               </Link>{' '}
@@ -257,7 +257,7 @@ export function ProjectDetailPage() {
         <div className="flex items-center gap-2">
           {canUpdate && project.status !== 'ARCHIVED' && (
             <Button type="button" variant="outline" size="sm" onClick={openEditModal}>
-              <Edit3 className="h-4 w-4" />
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
               Edit Project
             </Button>
           )}
@@ -266,11 +266,11 @@ export function ProjectDetailPage() {
               type="button"
               variant="ghost"
               size="sm"
-              className="text-rose-600 hover:text-rose-700"
+              className="text-rose-700 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300"
               disabled={archiveMutation.isPending}
               onClick={() => archiveMutation.mutate()}
             >
-              <Archive className="h-4 w-4" />
+              <Archive className="h-4 w-4" aria-hidden="true" />
               Archive
             </Button>
           )}
@@ -280,17 +280,37 @@ export function ProjectDetailPage() {
       {archiveMutation.isError && <ErrorBanner error={archiveMutation.error} />}
 
       {/* Integrated 5-Tab Workspace Navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-border pb-2" role="tablist">
-        {(['overview', 'tasks', 'members', 'files', 'activity'] as const).map((t) => (
+      <div
+        className="flex flex-wrap gap-2 border-b border-border pb-2"
+        role="tablist"
+        aria-label="Project workspace sections"
+      >
+        {(['overview', 'tasks', 'members', 'files', 'activity'] as const).map((t, index, tabs) => (
           <Button
             key={t}
+            id={`project-tab-${t}`}
             type="button"
             role="tab"
             aria-selected={tab === t}
+            aria-controls={`project-tabpanel-${t}`}
+            tabIndex={tab === t ? 0 : -1}
             variant={tab === t ? 'default' : 'ghost'}
             size="sm"
             className="capitalize"
             onClick={() => setTab(t)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const next = tabs[(index + 1) % tabs.length]!;
+                setTab(next);
+                document.getElementById(`project-tab-${next}`)?.focus();
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prev = tabs[(index - 1 + tabs.length) % tabs.length]!;
+                setTab(prev);
+                document.getElementById(`project-tab-${prev}`)?.focus();
+              }
+            }}
           >
             {t}
           </Button>
@@ -299,7 +319,12 @@ export function ProjectDetailPage() {
 
       {/* TAB 1: Overview */}
       {tab === 'overview' && (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div
+          id="project-tabpanel-overview"
+          role="tabpanel"
+          aria-labelledby="project-tab-overview"
+          className="grid gap-6 lg:grid-cols-3"
+        >
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="text-base">Project Charter & Details</CardTitle>
@@ -365,7 +390,7 @@ export function ProjectDetailPage() {
                 </div>
                 <div className="rounded-md border border-border p-2">
                   <span className="text-muted-foreground">Overdue</span>
-                  <p className="text-base font-bold text-rose-600">{stats?.overdueTasks ?? 0}</p>
+                  <p className="text-base font-bold text-rose-700 dark:text-rose-400">{stats?.overdueTasks ?? 0}</p>
                 </div>
               </div>
             </CardContent>
@@ -375,6 +400,7 @@ export function ProjectDetailPage() {
 
       {/* TAB 2: Tasks */}
       {tab === 'tasks' && (
+        <div id="project-tabpanel-tasks" role="tabpanel" aria-labelledby="project-tab-tasks">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
@@ -443,11 +469,17 @@ export function ProjectDetailPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* TAB 3: Human Members */}
       {tab === 'members' && (
-        <div className="space-y-4">
+        <div
+          id="project-tabpanel-members"
+          role="tabpanel"
+          aria-labelledby="project-tab-members"
+          className="space-y-4"
+        >
           {canManageMembers && (
             <Card>
               <CardHeader className="pb-3">
@@ -521,11 +553,11 @@ export function ProjectDetailPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="text-rose-600"
+                            className="text-rose-700 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300"
                             disabled={removeMemberMutation.isPending}
                             onClick={() => removeMemberMutation.mutate(m.userId)}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Remove
                           </Button>
                         )}
@@ -546,15 +578,18 @@ export function ProjectDetailPage() {
 
       {/* TAB 4: Files */}
       {tab === 'files' && (
-        <FileAttachmentsPanel
-          listPath={`/projects/${project.id}/files`}
-          uploadPath={`/projects/${project.id}/files`}
-          queryKey={['project', project.id, 'files']}
-        />
+        <div id="project-tabpanel-files" role="tabpanel" aria-labelledby="project-tab-files">
+          <FileAttachmentsPanel
+            listPath={`/projects/${project.id}/files`}
+            uploadPath={`/projects/${project.id}/files`}
+            queryKey={['project', project.id, 'files']}
+          />
+        </div>
       )}
 
       {/* TAB 5: Activity */}
       {tab === 'activity' && (
+        <div id="project-tabpanel-activity" role="tabpanel" aria-labelledby="project-tab-activity">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Project Activity Timeline</CardTitle>
@@ -587,6 +622,7 @@ export function ProjectDetailPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* Edit Project Modal */}

@@ -613,15 +613,24 @@ describe('Phase 1.3 Real PostgreSQL 18 + Valkey 9 Enterprise Workspace Integrati
     expect(uploaded.sha256Checksum).toBe(expectedHash);
     expect(uploaded.avScanStatus).toBe('NOT_INTEGRATED');
 
-    // Authorized download verifies exact bytes + headers
+    // Authorized download verifies exact bytes + security/integrity headers
     const downloadRes = await fetch(`${baseUrl}/files/${uploadedFileId}/download`, {
       headers: { Authorization: `Bearer ${viewerToken}` }
     });
     expect(downloadRes.status).toBe(200);
     expect(downloadRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(downloadRes.headers.get('x-content-sha256')).toBe(expectedHash);
     expect(await downloadRes.text()).toBe(content);
 
-    // Unenrolled employee & cross-org blocked from downloading
+    // Unenrolled employee, dept manager outside scope, & cross-org blocked from metadata/downloading
+    expect(
+      (
+        await fetch(`${baseUrl}/files/${uploadedFileId}`, {
+          headers: { Authorization: `Bearer ${otherEmployeeToken}` }
+        })
+      ).status
+    ).toBe(403);
+
     expect(
       (
         await fetch(`${baseUrl}/files/${uploadedFileId}/download`, {
@@ -629,6 +638,22 @@ describe('Phase 1.3 Real PostgreSQL 18 + Valkey 9 Enterprise Workspace Integrati
         })
       ).status
     ).toBe(403);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/files/${uploadedFileId}/download`, {
+          headers: { Authorization: `Bearer ${deptManagerBToken}` }
+        })
+      ).status
+    ).toBe(403);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/files/${uploadedFileId}`, {
+          headers: { Authorization: `Bearer ${orgBToken}` }
+        })
+      ).status
+    ).toBe(404);
 
     expect(
       (
@@ -781,7 +806,7 @@ describe('Phase 1.3 Real PostgreSQL 18 + Valkey 9 Enterprise Workspace Integrati
       ).status
     ).toBe(403);
 
-    // Cross-org isolation returns 404
+    // Cross-org isolation returns 404 across projects, tasks, departments, files, notifications, comments
     expect(
       (
         await fetch(`${baseUrl}/projects/${projectId}`, {
@@ -798,7 +823,130 @@ describe('Phase 1.3 Real PostgreSQL 18 + Valkey 9 Enterprise Workspace Integrati
       ).status
     ).toBe(404);
 
-    // Delete file & archive private project cleanly
+    expect(
+      (
+        await fetch(`${baseUrl}/departments/${deptAId}/overview`, {
+          headers: { Authorization: `Bearer ${orgBToken}` }
+        })
+      ).status
+    ).toBe(404);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/tasks/${taskId}/comments`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${orgBToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ content: 'Cross-org IDOR comment attempt' })
+        })
+      ).status
+    ).toBe(404);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/files/${uploadedFileId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${orgBToken}` }
+        })
+      ).status
+    ).toBe(404);
+
+    // Department B Manager querying Department A workspace never receives Dept A private projects/tasks/activities
+    const deptMgrOverviewRes = await fetch(`${baseUrl}/departments/${deptAId}/overview`, {
+      headers: { Authorization: `Bearer ${deptManagerBToken}` }
+    });
+    expect(deptMgrOverviewRes.status).toBe(200);
+    const deptMgrOverview = (
+      (await deptMgrOverviewRes.json()) as { data: DepartmentOverviewDto }
+    ).data;
+    expect(deptMgrOverview.projectCount).toBe(0);
+    expect(deptMgrOverview.totalTasks).toBe(0);
+    expect(deptMgrOverview.recentActivities).toHaveLength(0);
+
+    const deptMgrProjectsRes = await fetch(`${baseUrl}/departments/${deptAId}/projects`, {
+      headers: { Authorization: `Bearer ${deptManagerBToken}` }
+    });
+    expect(deptMgrProjectsRes.status).toBe(200);
+    expect(((await deptMgrProjectsRes.json()) as { data: ProjectDto[] }).data).toHaveLength(0);
+
+    // Direct Projects/Tasks list filtered to Dept A is explicitly rejected with 403 for Dept B Manager
+    expect(
+      (
+        await fetch(`${baseUrl}/projects?departmentId=${deptAId}`, {
+          headers: { Authorization: `Bearer ${deptManagerBToken}` }
+        })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await fetch(`${baseUrl}/tasks?departmentId=${deptAId}`, {
+          headers: { Authorization: `Bearer ${deptManagerBToken}` }
+        })
+      ).status
+    ).toBe(403);
+
+    // Employee granted ONLY PROJECT_VIEWER membership on privateProjectId cannot write tasks or comment (ABAC guard)
+    const addReadOnlyMember = await fetch(`${baseUrl}/projects/${privateProjectId}/members`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${ownerToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId: employeeUserId, role: 'PROJECT_VIEWER' })
+    });
+    expect(addReadOnlyMember.status).toBe(201);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/tasks`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${employeeToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            projectId: privateProjectId,
+            title: 'PROJECT_VIEWER Write Breach'
+          })
+        })
+      ).status
+    ).toBe(403);
+
+    // Non-member Employee B denied creating task, commenting, or reading task activity -> 403
+    expect(
+      (
+        await fetch(`${baseUrl}/tasks/${taskId}/comments`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${otherEmployeeToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ content: 'Outsider comment attempt' })
+        })
+      ).status
+    ).toBe(403);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/tasks/${taskId}/activity`, {
+          headers: { Authorization: `Bearer ${otherEmployeeToken}` }
+        })
+      ).status
+    ).toBe(403);
+
+    // Contributor denied managing members or archiving project -> 403
+    expect(
+      (
+        await fetch(`${baseUrl}/projects/${projectId}/archive`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${employeeToken}` }
+        })
+      ).status
+    ).toBe(403);
+
+    // Delete file & archive private project cleanly, then verify archived project rejects new uploads
     const delFileRes = await fetch(`${baseUrl}/files/${uploadedFileId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${ownerToken}` }
@@ -811,5 +959,17 @@ describe('Phase 1.3 Real PostgreSQL 18 + Valkey 9 Enterprise Workspace Integrati
     });
     expect(archiveRes.status).toBe(200);
     expect(((await archiveRes.json()) as { data: ProjectDto }).data.status).toBe('ARCHIVED');
+
+    const archivedForm = new FormData();
+    archivedForm.append('file', new Blob(['blocked'], { type: 'text/plain' }), 'archived.txt');
+    expect(
+      (
+        await fetch(`${baseUrl}/projects/${privateProjectId}/files`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${ownerToken}` },
+          body: archivedForm
+        })
+      ).status
+    ).toBe(400);
   });
 });

@@ -50,6 +50,8 @@ export class FilesController {
     res.setHeader('Content-Type', asset.mimeType);
     res.setHeader('Content-Length', String(asset.sizeBytes));
     res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    res.setHeader('ETag', `"${asset.sha256Checksum}"`);
+    res.setHeader('X-Content-SHA256', asset.sha256Checksum);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-store');
 

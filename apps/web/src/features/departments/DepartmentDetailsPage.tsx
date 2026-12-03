@@ -161,7 +161,11 @@ export function DepartmentDetailsPage() {
       </div>
 
       {/* 6 Operational Department Workspace Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-border pb-2" role="tablist">
+      <div
+        className="flex flex-wrap gap-2 border-b border-border pb-2"
+        role="tablist"
+        aria-label="Department workspace sections"
+      >
         {(
           [
             { key: 'overview', label: 'Overview', icon: Layers },
@@ -171,19 +175,35 @@ export function DepartmentDetailsPage() {
             { key: 'workforce', label: 'AI Workforce', icon: Cpu },
             { key: 'activity', label: 'Activity', icon: History }
           ] as const
-        ).map((item) => {
+        ).map((item, index, tabs) => {
           const Icon = item.icon;
           return (
             <Button
               key={item.key}
+              id={`dept-tab-${item.key}`}
               type="button"
               role="tab"
               aria-selected={tab === item.key}
+              aria-controls={`dept-tabpanel-${item.key}`}
+              tabIndex={tab === item.key ? 0 : -1}
               variant={tab === item.key ? 'default' : 'ghost'}
               size="sm"
               onClick={() => setTab(item.key)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const next = tabs[(index + 1) % tabs.length]!;
+                  setTab(next.key);
+                  document.getElementById(`dept-tab-${next.key}`)?.focus();
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const prev = tabs[(index - 1 + tabs.length) % tabs.length]!;
+                  setTab(prev.key);
+                  document.getElementById(`dept-tab-${prev.key}`)?.focus();
+                }
+              }}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {item.label}
             </Button>
           );
@@ -192,7 +212,8 @@ export function DepartmentDetailsPage() {
 
       {/* TAB 1: Overview */}
       {tab === 'overview' && (
-        overviewQuery.isLoading ? (
+        <div id="dept-tabpanel-overview" role="tabpanel" aria-labelledby="dept-tab-overview">
+        {overviewQuery.isLoading ? (
           <LoadingCard label="Loading department operational metrics..." />
         ) : overviewQuery.isError ? (
           <ErrorBanner error={overviewQuery.error} />
@@ -227,7 +248,7 @@ export function DepartmentDetailsPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Overdue Tasks</CardDescription>
-                  <CardTitle className="text-2xl text-rose-600">
+                  <CardTitle className="text-2xl text-rose-700 dark:text-rose-400">
                     {overviewQuery.data.overdueTasks}
                   </CardTitle>
                 </CardHeader>
@@ -288,11 +309,13 @@ export function DepartmentDetailsPage() {
               </Card>
             </div>
           </div>
-        )
+        )}
+        </div>
       )}
 
       {/* TAB 2: Projects */}
       {tab === 'projects' && (
+        <div id="dept-tabpanel-projects" role="tabpanel" aria-labelledby="dept-tab-projects">
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">Department Projects</CardTitle>
@@ -352,10 +375,12 @@ export function DepartmentDetailsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* TAB 3: Tasks */}
       {tab === 'tasks' && (
+        <div id="dept-tabpanel-tasks" role="tabpanel" aria-labelledby="dept-tab-tasks">
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base">Department Tasks</CardTitle>
@@ -417,10 +442,12 @@ export function DepartmentDetailsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* TAB 4: Human Members */}
       {tab === 'members' && (
+        <div id="dept-tabpanel-members" role="tabpanel" aria-labelledby="dept-tab-members">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Human Department Members</CardTitle>
@@ -451,10 +478,12 @@ export function DepartmentDetailsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* TAB 5: AI Workforce */}
       {tab === 'workforce' && (
+        <div id="dept-tabpanel-workforce" role="tabpanel" aria-labelledby="dept-tab-workforce">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
@@ -508,10 +537,12 @@ export function DepartmentDetailsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
 
       {/* TAB 6: Activity */}
       {tab === 'activity' && (
+        <div id="dept-tabpanel-activity" role="tabpanel" aria-labelledby="dept-tab-activity">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Department Activity Feed</CardTitle>
@@ -546,6 +577,7 @@ export function DepartmentDetailsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       )}
     </div>
   );

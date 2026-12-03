@@ -103,6 +103,19 @@ describe('Phase 1.3 Domain & Security Rules Unit Tests', () => {
       )
     ).toThrow(/prohibited/i);
 
+    // Extensionless file claiming MIME text/plain -> blocked
+    expect(() =>
+      validateUploadedFileContent(
+        {
+          originalname: 'no-extension-spoof',
+          mimetype: 'text/plain',
+          size: 10,
+          buffer: Buffer.from('plain text')
+        },
+        1024
+      )
+    ).toThrow(/extension/i);
+
     // Oversized file -> 413 PayloadTooLargeException
     expect(() =>
       validateUploadedFileContent(

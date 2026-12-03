@@ -8,7 +8,7 @@ import type {
   TaskStatus
 } from '@ch/contracts';
 import { AlertCircle, ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { ApiClientError, getApiErrorMessage } from '../api-client.js';
 
 export function ErrorBanner({
@@ -21,7 +21,7 @@ export function ErrorBanner({
   if (!error) return null;
   if (error instanceof ApiClientError && error.status === 403) {
     return (
-      <Card className="border-amber-500/40 bg-amber-500/5">
+      <Card className="border-amber-500/40 bg-amber-500/5" role="alert">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="h-4 w-4" />
@@ -171,11 +171,65 @@ export function ModalDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const dialogEl = containerRef.current;
+    const focusTimer = window.setTimeout(() => {
+      const firstFocusable = dialogEl?.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      firstFocusable?.focus();
+    }, 0);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === 'Tab' && dialogEl) {
+        const focusables = Array.from(
+          dialogEl.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
+    <div
+      ref={containerRef}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div aria-hidden="true" className="fixed inset-0 bg-black/50" onClick={onClose} />
       <Card className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto shadow-xl">
         <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border pb-3">
           <div>
@@ -183,7 +237,7 @@ export function ModalDialog({
             {description && <CardDescription className="mt-1">{description}</CardDescription>}
           </div>
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close modal">
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </CardHeader>
         <CardContent className="pt-4">{children}</CardContent>

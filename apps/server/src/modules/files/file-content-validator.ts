@@ -118,10 +118,10 @@ export function validateUploadedFileContent(
     });
   }
 
-  if (ext && !allowedExts.includes(ext)) {
+  if (!ext || !allowedExts.includes(ext)) {
     throw new BadRequestException({
       code: 'MIME_EXTENSION_MISMATCH',
-      message: `File extension "${ext}" does not match declared MIME type "${mimeType}".`
+      message: `File extension "${ext || '(none)'}" does not match declared MIME type "${mimeType}".`
     });
   }
 

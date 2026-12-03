@@ -448,6 +448,18 @@ export class TasksService {
       const dueDate =
         dto.dueDate !== undefined ? (dto.dueDate ? new Date(dto.dueDate) : null) : undefined;
 
+      const effectiveStart =
+        startDate !== undefined
+          ? startDate
+          : existing.startDate
+            ? new Date(existing.startDate)
+            : null;
+      const effectiveDue =
+        dueDate !== undefined ? dueDate : existing.dueDate ? new Date(existing.dueDate) : null;
+      if (effectiveStart && effectiveDue && effectiveDue < effectiveStart) {
+        throw new BadRequestException('Task due date cannot be earlier than start date.');
+      }
+
       const updated = await this.repository.updateOptimistic(
         principal.organizationId,
         taskId,
@@ -655,7 +667,13 @@ export class TasksService {
     dto: ReopenTaskDto
   ): Promise<TaskDto> {
     const existing = await this.getById(principal, taskId);
-    await this.projectAccessService.assertContributeAccess(principal, existing.projectId);
+    const projCtx = await this.projectAccessService.assertContributeAccess(
+      principal,
+      existing.projectId
+    );
+    if (projCtx.status === 'ARCHIVED') {
+      throw new BadRequestException('Tasks cannot be reopened inside an archived project.');
+    }
 
     if (!canReopenTask(existing.status)) {
       throw new BadRequestException({
@@ -734,7 +752,13 @@ export class TasksService {
     dto: CreateTaskCommentDto
   ): Promise<TaskCommentDto> {
     const task = await this.getById(principal, taskId);
-    await this.projectAccessService.assertReadAccess(principal, task.projectId);
+    const projCtx = await this.projectAccessService.assertContributeAccess(
+      principal,
+      task.projectId
+    );
+    if (projCtx.status === 'ARCHIVED') {
+      throw new BadRequestException('Cannot add comments inside an archived project.');
+    }
 
     const createdId = await this.db.transaction(async (tx) => {
       const [inserted] = await tx

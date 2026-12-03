@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -232,6 +233,9 @@ export class ProjectsController {
     @UploadedFile() file: UploadedFilePayload | undefined
   ) {
     const ctx = await this.accessService.assertContributeAccess(principal, id);
+    if (ctx.status === 'ARCHIVED') {
+      throw new BadRequestException('Cannot upload deliverables to an archived project.');
+    }
     return this.filesService.uploadAndLink(principal, {
       file,
       projectId: id,

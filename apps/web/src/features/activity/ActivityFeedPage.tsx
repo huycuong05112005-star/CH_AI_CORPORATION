@@ -65,7 +65,7 @@ export function ActivityFeedPage() {
               setEventType(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">All Activity Types</option>
             <option value="PROJECT_CREATED">PROJECT_CREATED</option>
