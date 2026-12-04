@@ -15,8 +15,10 @@ export interface OutboxVisibilityRow {
 }
 
 export interface VisibilityContext {
+  hasActiveRole: boolean;
   isOrgAdmin: boolean;
   departmentIds: Set<string>;
+  departmentScopes: Set<string>;
   projectIds: Set<string>;
 }
 
@@ -27,17 +29,16 @@ export class RealtimeVisibilityService {
     private readonly authorizationService: AuthorizationService
   ) {}
 
-  async resolveVisibilityContext(principal: AuthenticatedPrincipal): Promise<VisibilityContext> {
-    const isOrgAdmin = this.authorizationService.isOrgAdmin(principal);
-    if (isOrgAdmin) {
-      return {
-        isOrgAdmin: true,
-        departmentIds: new Set<string>(),
-        projectIds: new Set<string>()
-      };
-    }
+  async hasActiveRole(organizationId: string, userId: string): Promise<boolean> {
+    const access = await this.authorizationService.resolveAccessContext(organizationId, userId);
+    return access.roles.length > 0;
+  }
 
-    const [deptRows, projMemberRows] = await Promise.all([
+  async resolveVisibilityContext(principal: AuthenticatedPrincipal): Promise<VisibilityContext> {
+    // Query live roles, department scopes, department_members, and project_members from PostgreSQL
+    // so revocations take effect immediately even on long-lived open SSE streams.
+    const [access, deptRows, projMemberRows] = await Promise.all([
+      this.authorizationService.resolveAccessContext(principal.organizationId, principal.userId),
       this.db
         .select({ departmentId: departmentMembers.departmentId })
         .from(departmentMembers)
@@ -58,7 +59,30 @@ export class RealtimeVisibilityService {
         )
     ]);
 
-    const departmentIds = new Set<string>(principal.departmentScopes);
+    if (access.roles.length === 0) {
+      return {
+        hasActiveRole: false,
+        isOrgAdmin: false,
+        departmentIds: new Set<string>(),
+        departmentScopes: new Set<string>(),
+        projectIds: new Set<string>()
+      };
+    }
+
+    const isOrgAdmin =
+      access.roles.includes('COMPANY_OWNER') || access.roles.includes('ORGANIZATION_ADMIN');
+    if (isOrgAdmin) {
+      return {
+        hasActiveRole: true,
+        isOrgAdmin: true,
+        departmentIds: new Set<string>(),
+        departmentScopes: new Set<string>(),
+        projectIds: new Set<string>()
+      };
+    }
+
+    const departmentScopes = new Set<string>(access.departmentScopes);
+    const departmentIds = new Set<string>(access.departmentScopes);
     for (const d of deptRows) {
       departmentIds.add(d.departmentId);
     }
@@ -68,8 +92,10 @@ export class RealtimeVisibilityService {
     }
 
     return {
+      hasActiveRole: true,
       isOrgAdmin: false,
       departmentIds,
+      departmentScopes,
       projectIds
     };
   }
@@ -79,7 +105,7 @@ export class RealtimeVisibilityService {
     ctx: VisibilityContext,
     event: OutboxVisibilityRow
   ): boolean {
-    if (event.organizationId !== principal.organizationId) {
+    if (event.organizationId !== principal.organizationId || !ctx.hasActiveRole) {
       return false;
     }
 
@@ -105,7 +131,7 @@ export class RealtimeVisibilityService {
       if (event.projectId && ctx.projectIds.has(event.projectId)) {
         return true;
       }
-      if (event.departmentId && principal.departmentScopes.includes(event.departmentId)) {
+      if (event.departmentId && ctx.departmentScopes.has(event.departmentId)) {
         return true;
       }
       return false;

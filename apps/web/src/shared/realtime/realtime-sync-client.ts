@@ -1,6 +1,6 @@
 import type { EventsSinceResponseDto, SseWakeupPayloadDto } from '@ch/contracts';
 import type { QueryClient } from '@tanstack/react-query';
-import { APP_CONFIG, apiFetch, refreshAuthSession } from '../api-client.js';
+import { APP_CONFIG, ApiClientError, apiFetch, refreshAuthSession } from '../api-client.js';
 import { useAuthStore } from '../auth-store.js';
 import {
   invalidateAllWorkspaceAndHqQueries,
@@ -95,28 +95,41 @@ export class RealtimeSyncClient {
     let activeCursor: string | null = cursor;
     let hasMore = true;
 
-    while (hasMore && this.running && activeCursor) {
-      const page: EventsSinceResponseDto = await apiFetch<EventsSinceResponseDto>(
-        `/events/since?cursor=${encodeURIComponent(activeCursor)}&limit=100`
-      );
-      for (const ev of page.events) {
-        this.handleIncomingWakeup({
-          eventType: ev.eventType,
-          aggregateType: ev.aggregateType,
-          aggregateId: ev.aggregateId,
-          aggregateVersion: ev.aggregateVersion,
-          organizationSequence: ev.organizationSequence,
-          departmentId: ev.departmentId,
-          projectId: ev.projectId,
-          occurredAt: ev.occurredAt,
-          cursor: ev.cursor
+    try {
+      while (hasMore && this.running && activeCursor) {
+        const page: EventsSinceResponseDto = await apiFetch<EventsSinceResponseDto>(
+          `/events/since?cursor=${encodeURIComponent(activeCursor)}&limit=100`
+        );
+        for (const ev of page.events) {
+          this.handleIncomingWakeup({
+            eventType: ev.eventType,
+            aggregateType: ev.aggregateType,
+            aggregateId: ev.aggregateId,
+            aggregateVersion: ev.aggregateVersion,
+            organizationSequence: ev.organizationSequence,
+            departmentId: ev.departmentId,
+            projectId: ev.projectId,
+            occurredAt: ev.occurredAt,
+            cursor: ev.cursor
+          });
+        }
+        if (page.nextCursor) {
+          activeCursor = page.nextCursor;
+          this.updateCursor(page.nextCursor);
+        }
+        hasMore = page.hasMore;
+      }
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 410) {
+        useRealtimeStore.getState().setRealtimeState({
+          status: 'RESYNCING',
+          degradedReason: 'Resynchronizing stale state'
         });
+        this.clearCursor();
+        invalidateAllWorkspaceAndHqQueries(this.queryClient);
+        return false;
       }
-      if (page.nextCursor) {
-        activeCursor = page.nextCursor;
-        this.updateCursor(page.nextCursor);
-      }
-      hasMore = page.hasMore;
+      throw error;
     }
 
     useRealtimeStore.getState().setRealtimeState({
@@ -197,10 +210,13 @@ export class RealtimeSyncClient {
     const { status, lastCursor } = useRealtimeStore.getState();
     if (status === 'CONNECTED' && lastCursor) {
       void this.runCatchUp(lastCursor)
-        .then(() => {
-          if (this.running) {
-            useRealtimeStore.getState().setRealtimeState({ status: 'CONNECTED' });
+        .then((ok) => {
+          if (!this.running) return;
+          if (!ok) {
+            this.scheduleReconnectNow();
+            return;
           }
+          useRealtimeStore.getState().setRealtimeState({ status: 'CONNECTED' });
         })
         .catch(() => {
           this.scheduleReconnectNow();

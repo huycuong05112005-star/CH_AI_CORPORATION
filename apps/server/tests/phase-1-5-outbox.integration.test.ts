@@ -10,12 +10,15 @@ import {
   type DatabasePool
 } from '@ch/database';
 import {
+  departmentMembers,
   departments,
+  projectMembers,
   roles,
   userRoleAssignments,
+  userSessions,
   users
 } from '@ch/database/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -184,13 +187,15 @@ describe('Phase 1.5 Transactional Outbox, Relay Recovery, Cursor Replay & Multi-
           organizationId: orgId,
           userId: empMkt!.id,
           roleId: empRole!.id,
-          departmentId: mktDeptId
+          scopeType: 'DEPARTMENT',
+          scopeDepartmentId: mktDeptId
         },
         {
           organizationId: orgId,
           userId: empIt!.id,
           roleId: empRole!.id,
-          departmentId: itDeptId
+          scopeType: 'DEPARTMENT',
+          scopeDepartmentId: itDeptId
         }
       ]);
     } finally {
@@ -636,5 +641,272 @@ describe('Phase 1.5 Transactional Outbox, Relay Recovery, Cursor Replay & Multi-
       token: empMktAuth.token
     });
     expect(metricsEmp.status).toBe(403);
+  }, 45_000);
+
+  it('enforces live revocation on open SSE streams (user roles, department membership, project membership, session revocation) and recovers after Valkey disconnect', async () => {
+    const hash = await new PasswordService().hash(COMMON_PASSWORD);
+    const dynamicEmail = `p15.revocation.${Date.now()}@corp.local`;
+
+    const [dynUser] = await db
+      .insert(users)
+      .values({
+        organizationId: orgId,
+        email: dynamicEmail,
+        passwordHash: hash,
+        fullName: 'Dynamic Scope User',
+        status: 'ACTIVE'
+      })
+      .returning();
+
+    const [orgAdminRole] = await db
+      .select()
+      .from(roles)
+      .where(eq(roles.code, 'ORGANIZATION_ADMIN'))
+      .limit(1);
+    const [empRole] = await db.select().from(roles).where(eq(roles.code, 'EMPLOYEE')).limit(1);
+
+    await db.insert(userRoleAssignments).values({
+      organizationId: orgId,
+      userId: dynUser!.id,
+      roleId: orgAdminRole!.id,
+      scopeType: 'ORG'
+    });
+
+    const dynAuth = await loginApi(baseUrlA, dynamicEmail, COMMON_PASSWORD);
+    await relayA.processBatchOnce({ batchSize: 100 });
+
+    const { CursorService } = await import('../src/modules/realtime/domain/cursor.service.js');
+    const { RealtimeHubService } = await import(
+      '../src/modules/realtime/application/realtime-hub.service.js'
+    );
+    const cursorSvc = appA.get(CursorService);
+    const hubA = appA.get(RealtimeHubService);
+
+    const tipRes = await pool.query<{ last_sequence: string | number }>(
+      `SELECT last_sequence FROM organization_event_counters WHERE organization_id = $1`,
+      [orgId]
+    );
+    const baselineCursor = cursorSvc.encode(orgId, Number(tipRes.rows[0]?.last_sequence ?? 0));
+
+    const abort = new AbortController();
+    const sseRes = await fetch(`${baseUrlA}/api/v1/events/stream`, {
+      headers: {
+        Authorization: `Bearer ${dynAuth.token}`,
+        'Last-Event-ID': baselineCursor
+      },
+      signal: abort.signal
+    });
+    expect(sseRes.status).toBe(200);
+
+    const reader = sseRes.body!.getReader();
+    const decoder = new TextDecoder();
+    let sseBuf = '';
+    const readFor = async (predicate: (txt: string) => boolean, timeoutMs = 3500) => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        if (predicate(sseBuf)) return sseBuf;
+        const chunk = await Promise.race([
+          reader.read(),
+          new Promise<{ done: boolean; value: undefined }>((r) =>
+            setTimeout(() => r({ done: false, value: undefined }), 120)
+          )
+        ]);
+        if (chunk.done) return sseBuf;
+        if (chunk.value) {
+          sseBuf += decoder.decode(chunk.value, { stream: true });
+          if (predicate(sseBuf)) return sseBuf;
+        }
+      }
+      return sseBuf;
+    };
+
+    try {
+      await readFor((txt) => txt.includes('event: system.connected'));
+
+      // 1. While ORGANIZATION_ADMIN, open SSE receives Marketing PROJECT_CREATED
+      const projRes = await apiJson<{ id: string }>(baseUrlB, '/api/v1/projects', {
+        method: 'POST',
+        token: ownerAuth.token,
+        body: {
+          code: `PRJ_REV_${Date.now().toString().slice(-6)}`,
+          name: 'Revocation Audit Project',
+          departmentId: mktDeptId,
+          priority: 'HIGH'
+        }
+      });
+      expect(projRes.status).toBe(201);
+      const revProjectId = projRes.body.data!.id;
+      await relayA.processBatchOnce({ batchSize: 20 });
+
+      const step1 = await readFor((txt) => txt.includes(revProjectId));
+      expect(step1).toContain(revProjectId);
+
+      // 2. Downgrade live role in DB from ORGANIZATION_ADMIN -> EMPLOYEE scoped ONLY to IT department
+      await db
+        .delete(userRoleAssignments)
+        .where(
+          and(
+            eq(userRoleAssignments.organizationId, orgId),
+            eq(userRoleAssignments.userId, dynUser!.id)
+          )
+        );
+      await db.insert(userRoleAssignments).values({
+        organizationId: orgId,
+        userId: dynUser!.id,
+        roleId: empRole!.id,
+        scopeType: 'DEPARTMENT',
+        scopeDepartmentId: itDeptId
+      });
+
+      sseBuf = '';
+      const deniedProjectId = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'PROJECT_UPDATED',
+          aggregateType: 'PROJECT',
+          aggregateId: deniedProjectId,
+          departmentId: mktDeptId,
+          projectId: revProjectId,
+          visibilityScope: 'PROJECT'
+        })
+      );
+      await relayA.processBatchOnce({ batchSize: 20 });
+      const step2 = await readFor((txt) => txt.includes('event: system.cursor'), 2500);
+      expect(step2).toContain('event: system.cursor');
+      expect(step2).not.toContain(deniedProjectId);
+
+      // 3. Grant then revoke department_members while SSE stays open
+      await db.insert(departmentMembers).values({
+        departmentId: mktDeptId,
+        userId: dynUser!.id,
+        memberRole: 'MEMBER'
+      });
+      sseBuf = '';
+      const allowedDeptEv = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'DEPARTMENT_UPDATED',
+          aggregateType: 'DEPARTMENT',
+          aggregateId: allowedDeptEv,
+          departmentId: mktDeptId,
+          visibilityScope: 'DEPARTMENT'
+        })
+      );
+      await relayA.processBatchOnce({ batchSize: 20 });
+      expect(await readFor((txt) => txt.includes(allowedDeptEv))).toContain(allowedDeptEv);
+
+      await db
+        .delete(departmentMembers)
+        .where(
+          and(
+            eq(departmentMembers.departmentId, mktDeptId),
+            eq(departmentMembers.userId, dynUser!.id)
+          )
+        );
+      sseBuf = '';
+      const deniedDeptEv = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'DEPARTMENT_UPDATED',
+          aggregateType: 'DEPARTMENT',
+          aggregateId: deniedDeptEv,
+          departmentId: mktDeptId,
+          visibilityScope: 'DEPARTMENT'
+        })
+      );
+      await relayA.processBatchOnce({ batchSize: 20 });
+      const step3 = await readFor((txt) => txt.includes('event: system.cursor'), 2500);
+      expect(step3).toContain('event: system.cursor');
+      expect(step3).not.toContain(deniedDeptEv);
+
+      // 4. Grant then revoke project_members while SSE stays open
+      await db.insert(projectMembers).values({
+        organizationId: orgId,
+        projectId: revProjectId,
+        userId: dynUser!.id,
+        role: 'CONTRIBUTOR',
+        status: 'ACTIVE'
+      });
+      sseBuf = '';
+      const allowedTaskEv = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'TASK_CREATED',
+          aggregateType: 'TASK',
+          aggregateId: allowedTaskEv,
+          departmentId: mktDeptId,
+          projectId: revProjectId,
+          visibilityScope: 'PROJECT'
+        })
+      );
+      await relayA.processBatchOnce({ batchSize: 20 });
+      expect(await readFor((txt) => txt.includes(allowedTaskEv))).toContain(allowedTaskEv);
+
+      await db
+        .delete(projectMembers)
+        .where(
+          and(
+            eq(projectMembers.projectId, revProjectId),
+            eq(projectMembers.userId, dynUser!.id)
+          )
+        );
+      sseBuf = '';
+      const deniedTaskEv = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'TASK_UPDATED',
+          aggregateType: 'TASK',
+          aggregateId: deniedTaskEv,
+          departmentId: mktDeptId,
+          projectId: revProjectId,
+          visibilityScope: 'PROJECT'
+        })
+      );
+      await relayA.processBatchOnce({ batchSize: 20 });
+      const step4 = await readFor((txt) => txt.includes('event: system.cursor'), 2500);
+      expect(step4).toContain('event: system.cursor');
+      expect(step4).not.toContain(deniedTaskEv);
+
+      // 5. Simulate Valkey subscriber reconnect recovery triggering PG catch-up for IT-scoped event
+      sseBuf = '';
+      const recoveryAggregate = randomUUID();
+      await db.transaction(async (tx) =>
+        outboxWriterA.record(tx, {
+          organizationId: orgId,
+          eventType: 'DEPARTMENT_UPDATED',
+          aggregateType: 'DEPARTMENT',
+          aggregateId: recoveryAggregate,
+          departmentId: itDeptId,
+          visibilityScope: 'DEPARTMENT'
+        })
+      );
+      // Mark published directly without Valkey publish, then wake via RealtimeHub recovery
+      await pool.query(
+        `UPDATE outbox_events SET published_at = now() WHERE aggregate_id = $1`,
+        [recoveryAggregate]
+      );
+      hubA.notifyOrganization(orgId, Number.MAX_SAFE_INTEGER);
+      const step5 = await readFor((txt) => txt.includes(recoveryAggregate), 2500);
+      expect(step5).toContain(recoveryAggregate);
+
+      // 6. Revoke session in DB while SSE is STILL open -> open SSE emits system.auth_expired & terminates
+      sseBuf = '';
+      await db
+        .update(userSessions)
+        .set({ revokedAt: new Date(), revokedReason: 'ADMIN_REVOKED' })
+        .where(eq(userSessions.userId, dynUser!.id));
+      hubA.notifyOrganization(orgId, Number.MAX_SAFE_INTEGER);
+
+      const step6 = await readFor((txt) => txt.includes('event: system.auth_expired'), 2500);
+      expect(step6).toContain('SESSION_EXPIRED_OR_REVOKED');
+    } finally {
+      abort.abort();
+      await reader.cancel().catch(() => undefined);
+    }
   }, 45_000);
 });

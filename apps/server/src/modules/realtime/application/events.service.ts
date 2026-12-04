@@ -190,7 +190,11 @@ export class EventsService {
       )
       .limit(1);
 
-    return Boolean(row);
+    if (!row) {
+      return false;
+    }
+
+    return this.visibilityService.hasActiveRole(principal.organizationId, principal.userId);
   }
 
   async streamEvents(
