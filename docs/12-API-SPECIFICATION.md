@@ -1,8 +1,8 @@
 # 12. Đặc Tả API Hợp Nhất (API Specification)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (**NestJS 12 + NodeAdapter + OpenAPI + Zod Standard Schema**)  
-> **Phiên bản API:** `/api/v1` (URI Versioning)  
-> **Giao thức:** REST over HTTPS (JSON UTF-8) + Server-Sent Events (`/api/v1/events/stream`)  
+> **Trạng thái tài liệu:** Architecture Rebaseline (**NestJS 12 + NodeAdapter + OpenAPI + Zod Standard Schema · Đã triển khai đến Phase 1.5**)
+> **Phiên bản API:** `/api/v1` (URI Versioning)
+> **Giao thức:** REST over HTTPS (JSON UTF-8) + Authenticated Server-Sent Events (`GET /api/v1/events/stream`)
 > **Tham chiếu liên quan:** [11-DATABASE-DESIGN.md](./11-DATABASE-DESIGN.md), [13-EVENT-ARCHITECTURE.md](./13-EVENT-ARCHITECTURE.md), [15-SECURITY-ARCHITECTURE.md](./15-SECURITY-ARCHITECTURE.md)
 
 ---
@@ -55,8 +55,9 @@
 - `GET /api/v1/dashboard/overview` (Executive Dashboard real PostgreSQL aggregates)
 - `GET /api/v1/activity` (Activity Feed theo organization & department visibility)
 - `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/read-all`, `GET /api/v1/notifications/:id`, `POST /api/v1/notifications/:id/read`
-- `GET /api/v1/events/stream` (**Phase 1.5 — NestJS SSE** stream theo `organizationId` & quyền đọc)
-- `GET /api/v1/events/since?cursor=...` (**Phase 1.5 — Catch-up API** khôi phục sự kiện lỡ khi reconnect)
+- `GET /api/v1/events/stream` (**Phase 1.5 — Authenticated NestJS SSE**): Dùng header `Authorization: Bearer` + `Last-Event-ID` / signed `cursor` (từ chối `?token=` / `?access_token=` bằng `400`), phát sự kiện đã lọc theo `organizationId` & `visibilityScope`, hỗ trợ heartbeat định kỳ và tự đóng khi token hết hạn hoặc phiên bị thu hồi.
+- `GET /api/v1/events/since?cursor=...&limit=...` (**Phase 1.5 — Catch-up Replay API**): Khôi phục có chặn biên sự kiện bỏ lỡ khi reconnect bằng signed HMAC-SHA256 cursor `v1.<payload>.<sig>`, trả `410 STALE_CURSOR` nếu cursor đã quá hạn retention, `403` nếu sai tổ chức, và luôn tiến `nextCursor` an toàn qua cả các bản ghi bị ẩn quyền.
+- `GET /api/v1/events/metrics` (**Phase 1.5 — Operational Metrics**): Yêu cầu `organization:read` + vai trò `COMPANY_OWNER` hoặc `ORGANIZATION_ADMIN`, trả trực tiếp số liệu Outbox pending/published/failed/dead-lettered, độ trễ phát trung bình, trạng thái worker/Valkey và kết nối SSE thực từ PG18 + Valkey 9 + `RealtimeHub`.
 
 ### 2.5 Workflows, Approvals, Knowledge, Files, AI Models, Tools & Usage (Phase 1.3 Files + Phase 2+)
 - `GET /api/v1/files/:id`, `GET /api/v1/files/:id/download`, `DELETE /api/v1/files/:id` (Phase 1.3 tải lên gắn qua `/projects/:id/files` & `/tasks/:id/files`, lưu qua `OBJECT_STORAGE_PORT` + magic-byte validation; signed-url thuộc Phase 2+)

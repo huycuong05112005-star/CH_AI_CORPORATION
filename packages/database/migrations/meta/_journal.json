@@ -22,6 +22,13 @@
       "when": 1796268055804,
       "tag": "0002_phase_1_3_enterprise_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796289568008,
+      "tag": "0003_phase_1_5_transactional_outbox",
+      "breakpoints": true
     }
   ]
 }

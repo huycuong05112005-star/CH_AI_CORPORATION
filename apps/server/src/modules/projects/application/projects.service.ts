@@ -25,6 +25,7 @@ import {
   type AuthenticatedPrincipal
 } from '../../identity-access/index.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
+import { OutboxWriter } from '../../outbox/application/outbox-writer.service.js';
 import { isAllowedProjectStatusTransition } from '../domain/project-rules.js';
 import { ProjectRepository } from '../infrastructure/project.repository.js';
 import { ProjectAccessService } from './project-access.service.js';
@@ -38,7 +39,8 @@ export class ProjectsService {
     private readonly departmentsService: DepartmentsService,
     private readonly authorizationService: AuthorizationService,
     private readonly activityService: ActivityService,
-    private readonly notificationsService: NotificationsService
+    private readonly notificationsService: NotificationsService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   async list(
@@ -187,6 +189,18 @@ export class ProjectsService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'PROJECT_CREATED',
+        aggregateType: 'PROJECT',
+        aggregateId: created.id,
+        aggregateVersion: created.version,
+        actorUserId: principal.userId,
+        departmentId: created.departmentId,
+        projectId: created.id,
+        visibilityScope: 'PROJECT'
+      });
+
       return created.id;
     });
 
@@ -297,6 +311,18 @@ export class ProjectsService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'PROJECT_UPDATED',
+        aggregateType: 'PROJECT',
+        aggregateId: updated.id,
+        aggregateVersion: updated.version,
+        actorUserId: principal.userId,
+        departmentId: updated.departmentId,
+        projectId: updated.id,
+        visibilityScope: 'PROJECT'
+      });
     });
 
     return this.getById(principal, projectId);
@@ -341,6 +367,18 @@ export class ProjectsService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'PROJECT_ARCHIVED',
+        aggregateType: 'PROJECT',
+        aggregateId: updated.id,
+        aggregateVersion: updated.version,
+        actorUserId: principal.userId,
+        departmentId: updated.departmentId,
+        projectId: updated.id,
+        visibilityScope: 'PROJECT'
+      });
     });
 
     return this.getById(principal, projectId);
@@ -430,6 +468,18 @@ export class ProjectsService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'PROJECT_MEMBER_ADDED',
+        aggregateType: 'PROJECT',
+        aggregateId: projectId,
+        aggregateVersion: ctx.version,
+        actorUserId: principal.userId,
+        departmentId: ctx.departmentId,
+        projectId,
+        visibilityScope: 'PROJECT'
+      });
     });
 
     return this.repository.listMembers(principal.organizationId, projectId);
@@ -485,6 +535,18 @@ export class ProjectsService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'PROJECT_MEMBER_REMOVED',
+        aggregateType: 'PROJECT',
+        aggregateId: projectId,
+        aggregateVersion: ctx.version,
+        actorUserId: principal.userId,
+        departmentId: ctx.departmentId,
+        projectId,
+        visibilityScope: 'PROJECT'
+      });
     });
 
     return { removed: true };

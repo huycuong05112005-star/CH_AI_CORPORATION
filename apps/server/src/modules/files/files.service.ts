@@ -30,6 +30,7 @@ import {
   AuthorizationService,
   type AuthenticatedPrincipal
 } from '../identity-access/index.js';
+import { OutboxWriter } from '../outbox/application/outbox-writer.service.js';
 import {
   validateUploadedFileContent,
   type UploadedFilePayload
@@ -45,7 +46,8 @@ export class FilesService {
     private readonly envService: EnvService,
     private readonly authorizationService: AuthorizationService,
     private readonly activityService: ActivityService,
-    private readonly rateLimiter: AuthRateLimiterService
+    private readonly rateLimiter: AuthRateLimiterService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   private toDto(
@@ -261,6 +263,18 @@ export class FilesService {
           tx
         );
 
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'FILE_ATTACHED',
+          aggregateType: 'FILE',
+          aggregateId: asset.id,
+          aggregateVersion: 1,
+          actorUserId: principal.userId,
+          departmentId: params.departmentId,
+          projectId: params.projectId,
+          visibilityScope: 'PROJECT'
+        });
+
         return asset;
       });
 
@@ -424,6 +438,19 @@ export class FilesService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'FILE_REMOVED',
+        aggregateType: 'FILE',
+        aggregateId: asset.id,
+        aggregateVersion: 1,
+        actorUserId: principal.userId,
+        departmentId,
+        projectId,
+        visibilityScope: projectId ? 'PROJECT' : 'USER',
+        targetUserId: projectId ? null : asset.uploadedByUserId
+      });
 
       return rows;
     });

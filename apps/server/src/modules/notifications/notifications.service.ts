@@ -5,6 +5,7 @@ import { notifications, users } from '@ch/database/schema';
 import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE_DB } from '../../infrastructure/database/database.module.js';
 import type { AuthenticatedPrincipal } from '../identity-access/index.js';
+import { OutboxWriter } from '../outbox/application/outbox-writer.service.js';
 
 export type NotificationType =
   | 'TASK_ASSIGNED'
@@ -26,7 +27,10 @@ export interface CreateNotificationInput {
 
 @Injectable()
 export class NotificationsService {
-  constructor(@Inject(DRIZZLE_DB) private readonly db: AppDatabase) {}
+  constructor(
+    @Inject(DRIZZLE_DB) private readonly db: AppDatabase,
+    private readonly outboxWriter: OutboxWriter
+  ) {}
 
   async create(input: CreateNotificationInput, tx?: AppDatabase): Promise<void> {
     if (input.actorUserId && input.recipientUserId === input.actorUserId) {
@@ -34,17 +38,40 @@ export class NotificationsService {
       return;
     }
 
-    const executor = tx ?? this.db;
-    await executor.insert(notifications).values({
-      organizationId: input.organizationId,
-      recipientUserId: input.recipientUserId,
-      actorUserId: input.actorUserId ?? null,
-      notificationType: input.notificationType,
-      title: input.title.slice(0, 200),
-      description: input.description,
-      relatedResourceType: input.relatedResourceType ?? null,
-      relatedResourceId: input.relatedResourceId ?? null
-    });
+    const write = async (executor: AppDatabase) => {
+      const [inserted] = await executor
+        .insert(notifications)
+        .values({
+          organizationId: input.organizationId,
+          recipientUserId: input.recipientUserId,
+          actorUserId: input.actorUserId ?? null,
+          notificationType: input.notificationType,
+          title: input.title.slice(0, 200),
+          description: input.description,
+          relatedResourceType: input.relatedResourceType ?? null,
+          relatedResourceId: input.relatedResourceId ?? null
+        })
+        .returning({ id: notifications.id });
+
+      if (inserted) {
+        await this.outboxWriter.record(executor, {
+          organizationId: input.organizationId,
+          eventType: 'NOTIFICATION_CREATED',
+          aggregateType: 'NOTIFICATION',
+          aggregateId: inserted.id,
+          aggregateVersion: 1,
+          actorUserId: input.actorUserId ?? null,
+          visibilityScope: 'USER',
+          targetUserId: input.recipientUserId
+        });
+      }
+    };
+
+    if (tx) {
+      await write(tx);
+    } else {
+      await this.db.transaction(async (innerTx) => write(innerTx));
+    }
   }
 
   async list(
@@ -182,33 +209,67 @@ export class NotificationsService {
     }
 
     const now = new Date();
-    await this.db
-      .update(notifications)
-      .set({ readAt: now })
-      .where(
-        and(
-          eq(notifications.id, notificationId),
-          eq(notifications.organizationId, principal.organizationId),
-          eq(notifications.recipientUserId, principal.userId)
+    await this.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(notifications)
+        .set({ readAt: now })
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.organizationId, principal.organizationId),
+            eq(notifications.recipientUserId, principal.userId),
+            isNull(notifications.readAt)
+          )
         )
-      );
+        .returning({ id: notifications.id });
+
+      if (updated.length > 0) {
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'NOTIFICATION_READ',
+          aggregateType: 'NOTIFICATION',
+          aggregateId: notificationId,
+          aggregateVersion: 1,
+          actorUserId: principal.userId,
+          visibilityScope: 'USER',
+          targetUserId: principal.userId
+        });
+      }
+    });
 
     return { ...existing, readAt: now.toISOString() };
   }
 
   async markAllRead(principal: AuthenticatedPrincipal): Promise<{ markedCount: number }> {
-    const updated = await this.db
-      .update(notifications)
-      .set({ readAt: new Date() })
-      .where(
-        and(
-          eq(notifications.organizationId, principal.organizationId),
-          eq(notifications.recipientUserId, principal.userId),
-          isNull(notifications.readAt)
+    const markedCount = await this.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(notifications)
+        .set({ readAt: new Date() })
+        .where(
+          and(
+            eq(notifications.organizationId, principal.organizationId),
+            eq(notifications.recipientUserId, principal.userId),
+            isNull(notifications.readAt)
+          )
         )
-      )
-      .returning({ id: notifications.id });
+        .returning({ id: notifications.id });
 
-    return { markedCount: updated.length };
+      if (updated.length > 0) {
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'NOTIFICATION_READ',
+          aggregateType: 'NOTIFICATION',
+          aggregateId: updated[0]!.id,
+          aggregateVersion: 1,
+          actorUserId: principal.userId,
+          visibilityScope: 'USER',
+          targetUserId: principal.userId
+        });
+      }
+
+      return updated.length;
+    });
+
+    return { markedCount };
   }
 }

@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { apiFetch, apiFetchPaginated } from '../../shared/api-client.js';
 import { useAuthStore } from '../../shared/auth-store.js';
+import { useRealtimeStore } from '../../shared/realtime/realtime.store.js';
 
 export function NotificationBell() {
   const authStatus = useAuthStore((s) => s.status);
+  const realtimeStatus = useRealtimeStore((s) => s.status);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -17,7 +19,7 @@ export function NotificationBell() {
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => apiFetch<{ unreadCount: number }>('/notifications/unread-count'),
     enabled: authStatus === 'authenticated',
-    refetchInterval: 30_000
+    refetchInterval: authStatus === 'authenticated' && realtimeStatus !== 'CONNECTED' ? 30_000 : false
   });
 
   const listQuery = useQuery({

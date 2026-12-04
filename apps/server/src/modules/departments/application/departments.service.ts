@@ -17,6 +17,7 @@ import {
   AuthorizationService,
   type AuthenticatedPrincipal
 } from '../../identity-access/index.js';
+import { OutboxWriter } from '../../outbox/application/outbox-writer.service.js';
 import { assertValidDepartmentFloor } from '../domain/department-rules.js';
 import { DepartmentRepository } from '../infrastructure/department.repository.js';
 
@@ -26,7 +27,8 @@ export class DepartmentsService {
     @Inject(DRIZZLE_DB) private readonly db: AppDatabase,
     private readonly repository: DepartmentRepository,
     private readonly authorizationService: AuthorizationService,
-    private readonly auditService: AuditService
+    private readonly auditService: AuditService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   async list(
@@ -105,6 +107,17 @@ export class DepartmentsService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'DEPARTMENT_CREATED',
+        aggregateType: 'DEPARTMENT',
+        aggregateId: created.id,
+        aggregateVersion: 1,
+        actorUserId: principal.userId,
+        departmentId: created.id,
+        visibilityScope: 'DEPARTMENT'
+      });
+
       return created;
     });
   }
@@ -167,6 +180,22 @@ export class DepartmentsService {
         tx
       );
 
+      const eventType =
+        existing.isActive && updated.isActive === false
+          ? 'DEPARTMENT_DEACTIVATED'
+          : 'DEPARTMENT_UPDATED';
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType,
+        aggregateType: 'DEPARTMENT',
+        aggregateId: id,
+        aggregateVersion: 1,
+        actorUserId: principal.userId,
+        departmentId: id,
+        visibilityScope: 'DEPARTMENT'
+      });
+
       return { ...updated, agentCount: existing.agentCount };
     });
   }
@@ -181,6 +210,10 @@ export class DepartmentsService {
     const existing = await this.repository.findById(principal.organizationId, id);
     if (!existing) {
       throw new NotFoundException('Department not found');
+    }
+
+    if (!existing.isActive) {
+      return existing;
     }
 
     return this.db.transaction(async (tx) => {
@@ -206,6 +239,17 @@ export class DepartmentsService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'DEPARTMENT_DEACTIVATED',
+        aggregateType: 'DEPARTMENT',
+        aggregateId: id,
+        aggregateVersion: 1,
+        actorUserId: principal.userId,
+        departmentId: id,
+        visibilityScope: 'DEPARTMENT'
+      });
 
       return { ...updated, agentCount: existing.agentCount };
     });

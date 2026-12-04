@@ -31,6 +31,8 @@ import { ModeSwitcher } from '../features/virtual-headquarters/components/ModeSw
 import { useHeadquartersStore } from '../features/virtual-headquarters/state/headquarters.store.js';
 import { APP_CONFIG, apiFetch, hydrateAuthSession } from '../shared/api-client.js';
 import { useAuthStore } from '../shared/auth-store.js';
+import { ConnectionStatusIndicator } from '../shared/realtime/ConnectionStatusIndicator.js';
+import { RealtimeSyncClient } from '../shared/realtime/realtime-sync-client.js';
 import { useUiStore, type ThemePreference } from '../shared/ui-store.js';
 
 interface NavItem {
@@ -80,6 +82,7 @@ export function AppShell() {
   const { status: authStatus, user, clearSession } = useAuthStore();
   const [globalSearch, setGlobalSearch] = useState('');
   const startupRedirectDoneRef = useRef(false);
+  const realtimeClientRef = useRef<RealtimeSyncClient | null>(null);
   const setWorkspaceContext = useHeadquartersStore((s) => s.setWorkspaceContext);
   const {
     theme,
@@ -94,6 +97,23 @@ export function AppShell() {
   useEffect(() => {
     void hydrateAuthSession();
   }, []);
+
+  useEffect(() => {
+    if (!realtimeClientRef.current) {
+      realtimeClientRef.current = new RealtimeSyncClient(queryClient);
+    }
+    const client = realtimeClientRef.current;
+
+    if (authStatus === 'authenticated' && user?.organizationId && user.id) {
+      client.start(user.organizationId, user.id);
+    } else {
+      client.stop();
+    }
+
+    return () => {
+      client.stop();
+    };
+  }, [authStatus, queryClient, user?.id, user?.organizationId]);
 
   const prefsQuery = useQuery({
     queryKey: ['user-preferences'],
@@ -386,12 +406,13 @@ export function AppShell() {
                   ? 'Virtual Headquarters'
                   : 'Enterprise Workspace'}
               </span>
-              <Badge variant="secondary">Phase 1.4</Badge>
+              <Badge variant="secondary">Phase 1.5</Badge>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <ModeSwitcher />
+            <ConnectionStatusIndicator />
             {authStatus === 'authenticated' && (
               <form
                 onSubmit={(e: FormEvent) => {

@@ -7,6 +7,7 @@ export interface AccessTokenPayload {
   sub: string;
   orgId: string;
   sessionId: string;
+  exp?: number;
 }
 
 @Injectable()
@@ -61,7 +62,8 @@ export class TokenService {
       return {
         sub: payload.sub,
         orgId: payload.orgId,
-        sessionId: payload.sessionId
+        sessionId: payload.sessionId,
+        ...(typeof payload.exp === 'number' ? { exp: payload.exp * 1000 } : {})
       };
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');

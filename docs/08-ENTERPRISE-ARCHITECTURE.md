@@ -1,6 +1,6 @@
 # 08. Kiến Trúc Doanh Nghiệp & Công Nghệ Tổng Thể (Enterprise Architecture)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (Node.js 24 LTS + NestJS 12 + React 19.3 + Temporal + Vercel AI SDK 7 + PostgreSQL 18 · Đã triển khai đến Phase 1.4)
+> **Trạng thái tài liệu:** Architecture Rebaseline (Node.js 24 LTS + NestJS 12 + React 19.3 + Temporal + Vercel AI SDK 7 + PostgreSQL 18 · Đã triển khai đến Phase 1.5)
 > **Tham chiếu liên quan:** [enterprise-architecture.mmd](./diagrams/enterprise-architecture.mmd), [26-ENGINEERING-STRUCTURE.md](./26-ENGINEERING-STRUCTURE.md), [27-TECHNOLOGY-COMPATIBILITY-MATRIX.md](./27-TECHNOLOGY-COMPATIBILITY-MATRIX.md), [ARCHITECTURE-DECISION-RECORDS.md](../ARCHITECTURE-DECISION-RECORDS.md)
 
 ---
@@ -14,8 +14,9 @@ Hệ thống áp dụng **Monorepo (`pnpm` + `Turborepo`) + Modular Monolith (`N
 - Tính toàn vẹn nghiệp vụ nằm trong cơ sở dữ liệu quan hệ **PostgreSQL 18** (`Drizzle ORM`), còn độ bền vững thực thi dài hạn nằm trong **Temporal**.
 - Chỉ tách thành tiến trình chạy độc lập khi có lý do vận hành thực sự:
   1. **API Server Process** (`apps/server` entrypoint API — NestJS 12 `NodeAdapter`).
-  2. **Temporal Worker Process** (`apps/server` entrypoint Worker — chạy từ Phase 2, dùng chung domain/application logic với API).
-  3. **Python Specialized Worker** (`workers/python` — chạy từ Phase 4 cho ML/CV/OCR/Data Science/Media chuyên sâu).
+  2. **Outbox Relay Worker Process** (`apps/server/src/bootstrap/outbox-relay.worker.ts` — triển khai từ Phase 1.5 qua lệnh `pnpm dev:worker`, claim `outbox_events` bằng `FOR UPDATE SKIP LOCKED` và phát tín hiệu qua Valkey 9 Pub/Sub).
+  3. **Temporal Worker Process** (`apps/server` entrypoint Worker — chạy từ Phase 2, dùng chung domain/application logic với API).
+  4. **Python Specialized Worker** (`workers/python` — chạy từ Phase 4 cho ML/CV/OCR/Data Science/Media chuyên sâu).
 
 Xem sơ đồ kiến trúc tại [enterprise-architecture.mmd](./diagrams/enterprise-architecture.mmd).
 
@@ -73,7 +74,9 @@ apps/server/src/modules/
 ├── files             // ObjectStoragePort metadata, signed URLs, malware gate
 ├── integrations      // ToolRegistry, ToolConnection, encrypted credentials (Phase 2/5)
 ├── usage-billing     // UsageRecord, CostRecord, Budget alerts (metering nội bộ)
-├── notifications     // Transactional Outbox Relay, Valkey Pub/Sub, SSE & Notifications
+├── notifications     // Thông báo riêng tư người dùng + phát sự kiện qua Outbox (Phase 1.3–1.5)
+├── outbox            // @Global() Transactional OutboxWriter, OutboxRelayService, Metrics & Retention (Phase 1.5)
+├── realtime          // CursorService (HMAC), VisibilityService, RealtimeHub, Authenticated SSE & Catch-up (Phase 1.5)
 └── audit             // Append-only AuditLog & ActivityFeed
 ```
 

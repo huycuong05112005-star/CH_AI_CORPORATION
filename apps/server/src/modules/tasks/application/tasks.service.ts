@@ -34,6 +34,7 @@ import {
   type AuthenticatedPrincipal
 } from '../../identity-access/index.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
+import { OutboxWriter } from '../../outbox/application/outbox-writer.service.js';
 import { ProjectAccessService } from '../../projects/application/project-access.service.js';
 import {
   MAX_TASK_HIERARCHY_DEPTH,
@@ -50,7 +51,8 @@ export class TasksService {
     private readonly projectAccessService: ProjectAccessService,
     private readonly authorizationService: AuthorizationService,
     private readonly activityService: ActivityService,
-    private readonly notificationsService: NotificationsService
+    private readonly notificationsService: NotificationsService,
+    private readonly outboxWriter: OutboxWriter
   ) {}
 
   private async validateAssigneeEligibility(
@@ -359,6 +361,18 @@ export class TasksService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'TASK_CREATED',
+        aggregateType: 'TASK',
+        aggregateId: inserted.id,
+        aggregateVersion: inserted.version,
+        actorUserId: principal.userId,
+        departmentId: projCtx.departmentId,
+        projectId: projCtx.projectId,
+        visibilityScope: 'PROJECT'
+      });
+
       if (inserted.assigneeUserId) {
         await this.activityService.record(
           {
@@ -375,6 +389,18 @@ export class TasksService {
           },
           tx
         );
+
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'TASK_ASSIGNED',
+          aggregateType: 'TASK',
+          aggregateId: inserted.id,
+          aggregateVersion: inserted.version,
+          actorUserId: principal.userId,
+          departmentId: projCtx.departmentId,
+          projectId: projCtx.projectId,
+          visibilityScope: 'PROJECT'
+        });
 
         await this.notificationsService.create(
           {
@@ -520,6 +546,18 @@ export class TasksService {
         );
       }
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'TASK_UPDATED',
+        aggregateType: 'TASK',
+        aggregateId: updated.id,
+        aggregateVersion: updated.version,
+        actorUserId: principal.userId,
+        departmentId: existing.departmentId,
+        projectId: existing.projectId,
+        visibilityScope: 'PROJECT'
+      });
+
       if (
         dto.assigneeUserId !== undefined &&
         dto.assigneeUserId !== null &&
@@ -543,6 +581,18 @@ export class TasksService {
           },
           tx
         );
+
+        await this.outboxWriter.record(tx, {
+          organizationId: principal.organizationId,
+          eventType: 'TASK_ASSIGNED',
+          aggregateType: 'TASK',
+          aggregateId: updated.id,
+          aggregateVersion: updated.version,
+          actorUserId: principal.userId,
+          departmentId: existing.departmentId,
+          projectId: existing.projectId,
+          visibilityScope: 'PROJECT'
+        });
 
         await this.notificationsService.create(
           {
@@ -641,6 +691,18 @@ export class TasksService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType,
+        aggregateType: 'TASK',
+        aggregateId: updated.id,
+        aggregateVersion: updated.version,
+        actorUserId: principal.userId,
+        departmentId: existing.departmentId,
+        projectId: existing.projectId,
+        visibilityScope: 'PROJECT'
+      });
+
       if (existing.assigneeUserId && existing.assigneeUserId !== principal.userId) {
         await this.notificationsService.create(
           {
@@ -718,6 +780,18 @@ export class TasksService {
         tx
       );
 
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'TASK_REOPENED',
+        aggregateType: 'TASK',
+        aggregateId: updated.id,
+        aggregateVersion: updated.version,
+        actorUserId: principal.userId,
+        departmentId: existing.departmentId,
+        projectId: existing.projectId,
+        visibilityScope: 'PROJECT'
+      });
+
       if (existing.assigneeUserId && existing.assigneeUserId !== principal.userId) {
         await this.notificationsService.create(
           {
@@ -790,6 +864,18 @@ export class TasksService {
         },
         tx
       );
+
+      await this.outboxWriter.record(tx, {
+        organizationId: principal.organizationId,
+        eventType: 'TASK_COMMENT_ADDED',
+        aggregateType: 'TASK',
+        aggregateId: task.id,
+        aggregateVersion: task.version,
+        actorUserId: principal.userId,
+        departmentId: task.departmentId,
+        projectId: task.projectId,
+        visibilityScope: 'PROJECT'
+      });
 
       const recipients = new Set<string>();
       if (task.assigneeUserId && task.assigneeUserId !== principal.userId) {

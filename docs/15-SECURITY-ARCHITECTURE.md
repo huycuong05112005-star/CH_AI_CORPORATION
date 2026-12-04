@@ -1,6 +1,6 @@
 # 15. Kiến Trúc Bảo Mật & Quản Trị Rủi Ro (Security Architecture)
 
-> **Trạng thái tài liệu:** Architecture Rebaseline (NestJS 12 + Argon2id + Rotating Refresh Tokens + RBAC/ABAC + Temporal Signals)  
+> **Trạng thái tài liệu:** Updated Post-Phase 1.5 (NestJS 12 + Argon2id + Rotating Refresh Tokens + RBAC/ABAC + Bearer Fetch SSE + HMAC Cursors + Visibility Engine)
 > **Tham chiếu liên quan:** [permission-model.mmd](./diagrams/permission-model.mmd), [11-DATABASE-DESIGN.md](./11-DATABASE-DESIGN.md), [19-TESTING-STRATEGY.md](./19-TESTING-STRATEGY.md)
 
 ---
@@ -26,6 +26,12 @@
 - **Authorization Service tập trung (Backend-First):** Mọi API phải kiểm tra quyền tại NestJS Guard/Service; không tin vào ẩn/hiện route trên Frontend. Chỉ dùng **ABAC** cho các ràng buộc cần thuộc tính tài nguyên (`organizationId` isolation, `departmentId` scope của `DEPARTMENT_MANAGER`, `projectId` membership).
 - **Tách biệt AI Agent & Ràng buộc Phân Công Phase 1.3:** `AIAgent` không có tài khoản đăng nhập người dùng, không tự nâng quyền và không bao giờ vượt qua quyết định phê duyệt của con người. Trong Phase 1.3, `project_members` và `tasks` chỉ cho phép phân công cho người dùng thật (`users` thuộc cùng `organizationId` ở trạng thái `ACTIVE`), từ chối UUID thuộc `agent_profiles` với HTTP `400` (`AI_AGENT_ASSIGNMENT_NOT_ALLOWED`) để không giả lập AI execution trước Phase 2.
 - **Thông báo riêng tư (`notifications`):** Mọi truy vấn và thao tác đánh dấu đã đọc bắt buộc lọc theo `organizationId` và `recipient_user_id = currentUser.id`; không lộ thông báo của người dùng khác.
+- **Bảo mật kênh Realtime SSE & Catch-Up (Phase 1.5):**
+  - Client dùng `fetch()` gửi `Authorization: Bearer <accessToken>` thay vì `EventSource` kèm JWT trên URL; `EventsController` từ chối mọi query parameter `token` hoặc `access_token` với HTTP `400` và tăng counter `unauthorizedStreamAttemptsTotal`.
+  - SSE `id:` sử dụng opaque HMAC-SHA256 signed cursor `v1.<payload>.<sig>` kiểm chứng bằng `crypto.timingSafeEqual` và ràng buộc đúng `organizationId` (trả `403` nếu cross-org, `410 STALE_CURSOR` nếu vượt retention).
+  - Mỗi chu kỳ heartbeat (`SSE_HEARTBEAT_INTERVAL_MS`), server xác minh access token chưa hết hạn (`tokenExpiresAt`) và phiên `user_sessions` chưa bị thu hồi (`revoked_at IS NULL`); tự ngắt stream khi hết hạn hoặc logout.
+  - `RealtimeVisibilityService` chỉ cho phép phát `DEPARTMENT` khi user có quyền phòng ban/`department_members`, `PROJECT` khi user thuộc `project_members` active (hoặc org-wide role), và `USER` duy nhất khi `targetUserId === currentUser.id`. Khi người dùng không được xem các sự kiện trung gian trên `/events/since`, `nextCursor` vẫn tiến tới `sequence` cuối đã quét mà không làm lộ metadata sự kiện bị ẩn.
+  - `GET /api/v1/events/metrics` chỉ mở cho `COMPANY_OWNER` và `ORGANIZATION_ADMIN` (`organization:read`), trả `403` cho vai trò thấp hơn.
 
 ---
 

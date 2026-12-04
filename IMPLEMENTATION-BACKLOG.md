@@ -1,8 +1,8 @@
 # Nhật Ký Công Việc Triển Khai (Rebaselined Implementation Backlog)
 
-> **Trạng thái:** Phase 1.1 – 1.3 Accepted (`ac4eb78`, tag `phase-1.3-accepted`) · Phase 1.4 Completed on `feature/phase-1.4-virtual-headquarters` (Awaiting Owner Review)
+> **Trạng thái:** Phase 1.1 – 1.4 Accepted (`7531ccc`, tag `phase-1.4-accepted`) · Phase 1.5 Completed & Verified on `feature/phase-1.5-realtime-dual-mode` (Awaiting Owner Review)
 > **Ngăn xếp chuẩn:** `pnpm` + Turborepo | Node.js 24 LTS | NestJS 12 (`NodeAdapter`) | React 19.3 + Vite 8 + Tailwind 4 | PostgreSQL 18 (`pgvector 0.8`, `uuidv7()`) + Drizzle ORM | Valkey 9 | Three.js `0.187.0` + React Three Fiber `9.8.2` *(Lazy HQ)*
-> **Quy tắc:** Không cài đặt `@temporalio/*`, Vercel AI SDK 7 hay Python Workers trong Phase 1.1–1.4; đồng bộ SSE chuyển giao Phase 1.5.
+> **Quy tắc:** Không cài đặt `@temporalio/*`, Vercel AI SDK 7 hay Python Workers trong Phase 1.1–1.5; sẵn sàng mở rộng Phase 2 sau khi nghiệm thu Phase 1.5.
 
 ---
 
@@ -41,14 +41,21 @@
 - `[x]` `P1.3-07`: File Upload/Download/Delete (`/api/v1/files`) qua `OBJECT_STORAGE_PORT` với magic-byte & executable validation (`av_scan_status = 'NOT_INTEGRATED'`).
 - `[x]` `P1.3-08`: Frontend Enterprise Workspace + Unit, PG18 Integration, Vitest UI & Playwright Chromium E2E + Final Acceptance Audit (`phase-1.3-accepted`).
 
-### Phase 1.4: Virtual Headquarters & 3D Navigation — **[COMPLETED · Feature Branch]**
+### Phase 1.4: Virtual Headquarters & 3D Navigation — **[COMPLETED & ACCEPTED · `7531ccc`]**
 - `[x]` `P1.4-01`: Mở rộng `@ch/contracts` (`headquarters.ts`) & triển khai `HeadquartersModule` (`GET /api/v1/headquarters/overview`, `/floors/:floorNumber`, `/departments/:departmentId/summary`) truy vấn đơn-lượt (`groupBy`) từ PostgreSQL 18, áp dụng phân quyền theo tổ chức, phòng ban, project membership & ẩn telemetry B1 với non-admin.
 - `[x]` `P1.4-02`: Quy tắc trạng thái vận hành trung thực Phase 1.4 (`ATTENTION_REQUIRED`, `ACTIVE_WORK`, `OPEN_WORK`, `QUIET`) dựa hoàn toàn vào dữ liệu project/task thật (tuyệt đối không giả lập trạng thái AI đang chạy).
 - `[x]` `P1.4-03`: Kiến trúc 3D `three@0.187.0` + `@react-three/fiber@9.8.2` tách lazy chunk (`VirtualHQCanvas` `960.68 kB`, entry `index` chứa `0` byte 3D), sử dụng `InstancedMesh`, `frameloop="demand"`, `OrbitControls` giới hạn góc & CanvasTexture nội bộ không gọi CDN ngoài.
 - `[x]` `P1.4-04`: Interactive 2D Architectural Fallback (`BuildingFallback2D`) tự động kích hoạt khi WebGL 2 thiếu/lỗi/context-lost, `prefers-reduced-motion`, hoặc mobile viewport `< 768px`.
 - `[x]` `P1.4-05`: `ModeSwitcher`, bảo toàn ngữ cảnh (`selectedDepartmentId`, `selectedFloorNumber`, `lastWorkspacePath`), `defaultStartupMode = 'VIRTUAL_HQ'`, `FloorNavigation` phím mũi tên + `DepartmentInspector` (`F10 Executive`, `F9 Reserved/Active`, `F8–F1 Depts`, `B1 Infra`) hỗ trợ `Escape`.
 - `[x]` `P1.4-06`: Kiểm thử đầy đủ Backend Unit + PG18/Valkey9 Integration (`5/5`), Web Vitest (`13/13`), và Playwright Chromium E2E Scenarios A–H + WCAG 2.2 AA `axe-core` (`5/5`, `0` violations).
-- **Phase 1.5 (Shared State, Realtime Synchronization & QA):** URL + Zustand shared context đã sẵn từ 1.4, bổ sung `PostgreSQL Outbox -> Outbox Relay -> Valkey Pub/Sub -> NestJS SSE` + `/api/v1/events/since`, Playwright E2E đạt 12/12 Dual-Mode criteria.
+
+### Phase 1.5: Transactional Outbox, Realtime SSE & Dual-Mode Synchronization — **[COMPLETED · Feature Branch]**
+- `[x]` `P1.5-01`: Migration `0003_phase_1_5_transactional_outbox.sql` (`organization_event_counters`, `outbox_events`, `uuidv7()`, 5 indexes gồm `(organization_id, organization_sequence)` & `(organization_id, idempotency_key)`), cấu hình env tại `@ch/config` và hợp đồng 21 `DomainEventType` tại `@ch/contracts/events`.
+- `[x]` `P1.5-02`: Triển khai `OutboxModule` (`OutboxWriter` cấp phát chuỗi tuần tự khóa hàng trong transaction, `OutboxRelayService` dùng `FOR UPDATE SKIP LOCKED`, backoff retry, dead-letter & dọn giữ lại `OUTBOX_RETENTION_HOURS`, `OutboxMetricsService`) và tích hợp nguyên tử vào 7 module nghiệp vụ (`organization`, `departments`, `workforce`, `notifications`, `projects`, `tasks`, `files`).
+- `[x]` `P1.5-03`: Triển khai tiến trình độc lập **Outbox Relay Worker** (`apps/server/src/bootstrap/outbox-relay.worker.ts`, `pnpm dev:worker`) giao tiếp Valkey 9 Pub/Sub (`subscribeOrgWakeups` tự reconnect + heartbeat + shutdown sạch).
+- `[x]` `P1.5-04`: Triển khai `RealtimeModule` (`CursorService` ký HMAC-SHA256 `v1`, `RealtimeVisibilityService` lọc `ORGANIZATION/DEPARTMENT/PROJECT/USER`, `RealtimeHubService` đa instance, `EventsService` & `EventsController` cho `/api/v1/events/stream`, `/since`, `/metrics`), từ chối JWT qua query param (`400`) và đóng stream khi hết hạn hoặc thu hồi phiên.
+- `[x]` `P1.5-05`: Triển khai `RealtimeSyncClient` (fetch Bearer SSE, `Last-Event-ID`, `410 STALE_CURSOR` resync, LRU dedup, backoff, `ConnectionStatusIndicator`) tích hợp vào `AppShell`, thay thế polling 30s vô điều kiện ở `NotificationBell` & `headquarters.queries` bằng SSE-first + fallback polling khi mất kết nối.
+- `[x]` `P1.5-06`: Kiểm thử đầy đủ Unit (`4/4`), Multi-Instance PG18/Valkey9 Integration (`3/3`), Web Vitest (`4/4`), và Dual-Mode Playwright Chromium E2E đa tab/đa tài khoản + offline catch-up + degraded resilience + WCAG 2.2 AA (`6/6` specs passed).
 
 ---
 
